@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Answering Machine: call design</title>
+<meta name="description" content="Design reference for the caller's page: the machine picks up, asks who is calling, beeps, and confirms the callback number digit by digit.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Instrument+Sans:wght@400;600&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+/* Design reference only. The flow is simulated: no microphone, no network.
+   Same tokens as deck.html, so the caller and the owner see one machine. */
+:root {
+  --felt: #1e3a2f;
+  --plastic: #cfc7b6;
+  --plastic-hi: #e3dccd;
+  --plastic-lo: #a69e8d;
+  --panel: #2b2926;
+  --ink: #26231f;
+  --muted: #6d665a;
+  --paper: #f4efe3;
+  --led: #ff3b2f;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; overflow-x: hidden; }
+
+body {
+  background: var(--felt);
+  color: var(--ink);
+  font: 17px/1.5 "Instrument Sans", system-ui, sans-serif;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+}
+
+.stage { width: min(100%, 420px); }
+
+.phone {
+  width: 100%;
+  border-radius: 28px;
+  padding: 22px 20px 26px;
+  background: linear-gradient(180deg, var(--plastic-hi), var(--plastic) 25%, var(--plastic) 85%, var(--plastic-lo));
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.55), 0 30px 60px -20px rgb(0 0 0 / 0.8);
+  display: grid;
+  gap: 20px;
+}
+
+/* ---------- The machine at the top ---------- */
+
+.machine {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 14px;
+  align-items: center;
+}
+
+.cassette {
+  position: relative;
+  aspect-ratio: 2.6 / 1;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #3b3833, #24221f);
+  box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.7);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  justify-items: center;
+  padding-bottom: 10%;
+  overflow: hidden;
+}
+
+.cassette__label {
+  position: absolute;
+  inset: 9% 7% auto;
+  padding: 5px 8px;
+  border-radius: 3px;
+  background: #ece6d6;
+  font: 12px/1.2 "Special Elite", monospace;
+  color: #3a352c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.reel {
+  width: 30%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #e9e4d8 0 18%, transparent 19%),
+    repeating-conic-gradient(#e9e4d8 0 8deg, transparent 8deg 60deg),
+    radial-gradient(circle, #5a4630 0 62%, #3a2d20 63% 100%);
+}
+
+[data-reels="on"] .reel { animation: spin 2.2s linear infinite; }
+[data-reels="on"] .reel + .reel { animation-duration: 1.7s; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.led {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #5a1a16;
+  transition: background 120ms ease, box-shadow 120ms ease;
+}
+
+[data-led="blink"] .led { background: var(--led); box-shadow: 0 0 10px var(--led); animation: blink 1.2s steps(1) infinite; }
+[data-led="rec"] .led { background: var(--led); box-shadow: 0 0 10px var(--led), 0 0 40px rgb(255 59 47 / 0.7); }
+@keyframes blink { 50% { opacity: 0.25; } }
+
+/* ---------- What the machine says ---------- */
+
+.screen {
+  min-height: 250px;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+.say {
+  margin: 0;
+  font: 400 clamp(24px, 6.4vw, 30px)/1.25 "Special Elite", monospace;
+  color: var(--ink);
+}
+
+.say--you { color: var(--muted); font-size: 19px; }
+
+.sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 16px;
+  max-width: 34ch;
+}
+
+.notice {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.35);
+  font-size: 15px;
+}
+
+.langs { display: flex; gap: 8px; }
+
+.chip {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.08);
+  font: 600 15px/1 "Instrument Sans", sans-serif;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.chip[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+.number {
+  margin: 0;
+  white-space: nowrap;
+  font: clamp(20px, 6.4vw, 30px)/1.1 "Michroma", sans-serif;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+
+.digit-read { color: var(--muted); font: 16px/1.5 "Special Elite", monospace; margin: 0; }
+
+/* ---------- Controls ---------- */
+
+.controls { display: grid; gap: 12px; }
+
+.big {
+  min-height: 64px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font: 600 19px/1 "Instrument Sans", sans-serif;
+  cursor: pointer;
+  box-shadow: 0 5px 0 #000, 0 10px 18px rgb(0 0 0 / 0.3);
+  transition: transform 80ms ease, box-shadow 80ms ease;
+  touch-action: none;
+  user-select: none;
+}
+
+.big:active, .big.is-held { transform: translateY(4px); box-shadow: 0 1px 0 #000; }
+.big--talk.is-held { background: #7a1410; }
+
+.quiet {
+  min-height: 48px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px rgb(38 35 31 / 0.35);
+  font: 600 16px/1 "Instrument Sans", sans-serif;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.big:focus-visible, .quiet:focus-visible, .chip:focus-visible, .pad button:focus-visible { outline: 3px solid #1b6bff; outline-offset: 3px; }
+
+.meter { display: flex; gap: 4px; height: 28px; align-items: end; justify-content: center; }
+.meter span { width: 8px; height: 20%; border-radius: 2px; background: var(--ink); opacity: 0.25; }
+.is-talking .meter span { opacity: 1; background: #7a1410; animation: level 0.5s ease-in-out infinite alternate; }
+.is-talking .meter span:nth-child(2n) { animation-duration: 0.35s; }
+.is-talking .meter span:nth-child(3n) { animation-duration: 0.6s; }
+@keyframes level { to { height: 100%; } }
+
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pad button {
+  min-height: 52px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #4a4741, #2f2d29);
+  color: #ebe6da;
+  font: 20px/1 "Michroma", sans-serif;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #191816;
+}
+.pad button:active { transform: translateY(2px); box-shadow: 0 1px 0 #191816; }
+
+[hidden] { display: none !important; }
+
+.note { color: #cfe3d8; font-size: 14px; max-width: 420px; margin: 18px auto 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reel, .led, .meter span { animation: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="stage">
+<main class="phone" id="phone" data-reels="off" data-led="off">
+  <div class="machine" aria-hidden="true">
+    <div class="cassette">
+      <div class="cassette__label" id="tape"></div>
+      <div class="reel"></div>
+      <div class="reel"></div>
+    </div>
+    <span class="led"></span>
+  </div>
+
+  <section class="screen" id="screen" aria-live="polite"></section>
+  <div class="controls" id="controls"></div>
+</main>
+<p class="note">Design reference for Kiro. The flow is simulated: tap through it with sound on. Add <code>?from=page100</code> for the Page 100 station line.</p>
+</div>
+
+<script src="tape-sound.js"></script>
+<script>
+const fromStation = new URLSearchParams(location.search).get('from') === 'page100';
+
+const COPY = fromStation ? {
+  tape: 'Page 100: station line',
+  title: "You've reached the Page 100 station line.",
+  sub: 'Leave a message for the teletext station: a correction, an idea for a page, or something you saw on 666.',
+  greeting: "Page 100, station line. The transmitter is unattended. Who's calling, and what did you see?",
+  heard: "I'm Dilnoza. Page 666 showed my name for a second. Is that a feature?",
+  followUp: 'Noted. What number can the station call you back on?'
+} : {
+  tape: 'Car for sale',
+  title: "You're calling about the car for sale.",
+  sub: 'An answering machine picks up. It asks a few questions and writes down what you say for the owner.',
+  greeting: "Hello. You've reached the answering machine. Who's calling, and what's it about?",
+  heard: "I'm Rustam. I saw the listing. What's the mileage, and is the price final?",
+  followUp: 'Thanks, Rustam. What number can the owner call you back on?'
+};
+
+const NUMBER = '+992 90 000 0000';
+const SPOKEN = 'plus nine nine two, nine zero, zero zero zero, zero zero zero zero';
+
+const phone = document.getElementById('phone');
+const screen = document.getElementById('screen');
+const controls = document.getElementById('controls');
+document.getElementById('tape').textContent = COPY.tape;
+
+let lang = 'English';
+
+function set(reels, led) { phone.dataset.reels = reels; phone.dataset.led = led; }
+
+function button(label, cls, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = cls;
+  b.textContent = label;
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+function holdToTalk(onDone) {
+  const b = button('Hold to talk', 'big big--talk', () => {});
+  const meter = document.createElement('div');
+  meter.className = 'meter';
+  meter.innerHTML = '<span></span>'.repeat(9);
+  const start = (e) => { e.preventDefault(); b.classList.add('is-held'); controls.classList.add('is-talking'); set('on', 'rec'); b.textContent = 'Release when done'; };
+  const end = () => { if (!b.classList.contains('is-held')) return; b.classList.remove('is-held'); controls.classList.remove('is-talking'); TapeSound.clunk(); onDone(); };
+  b.addEventListener('pointerdown', start);
+  b.addEventListener('pointerup', end);
+  b.addEventListener('pointerleave', end);
+  b.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) start(e); });
+  b.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') end(); });
+  controls.replaceChildren(meter, b);
+}
+
+function machineSays(text, then) {
+  set('on', 'blink');
+  TapeSound.startHiss(false);
+  TapeSound.say(text, { lang: lang === 'Russian' ? 'ru-RU' : 'en-US' });
+  screen.innerHTML = '';
+  const p = document.createElement('p');
+  p.className = 'say';
+  screen.append(p);
+  let i = 0;
+  const timer = setInterval(() => {
+    p.textContent = text.slice(0, ++i);
+    if (i >= text.length) {
+      clearInterval(timer);
+      TapeSound.stopHiss();
+      setTimeout(then, 500);
+    }
+  }, 38);
+  controls.replaceChildren();
+}
+
+function step0() {
+  set('off', 'off');
+  screen.innerHTML = `
+    <p class="say">${COPY.title}</p>
+    <p class="sub">${COPY.sub}</p>
+    <p class="notice">This call is answered by an automated machine. It keeps what you say as text for the owner. No audio is stored.</p>`;
+  const langs = document.createElement('div');
+  langs.className = 'langs';
+  ['English', 'Russian', 'Tajik'].forEach((name) => {
+    const c = button(name, 'chip', () => { lang = name; langs.querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', String(x === c))); });
+    c.setAttribute('aria-pressed', String(name === lang));
+    langs.append(c);
+  });
+  screen.append(langs);
+  controls.replaceChildren(button('Call the machine', 'big', () => { TapeSound.clunk(); machineSays(COPY.greeting, step2); }));
+}
+
+function step2() {
+  TapeSound.beep();
+  set('off', 'rec');
+  screen.innerHTML = '<p class="say">Speak after the beep.</p><p class="sub">Hold the button while you talk. Let go when you are done.</p>';
+  holdToTalk(() => {
+    screen.innerHTML = `<p class="say say--you">You: ${COPY.heard}</p>`;
+    setTimeout(() => machineSays(COPY.followUp, step3), 900);
+  });
+}
+
+function step3() {
+  TapeSound.beep();
+  screen.innerHTML = '<p class="say">Say your number, or type it.</p>';
+  holdToTalk(step4);
+  controls.append(button('Type the number', 'quiet', () => keypad('')));
+}
+
+function keypad(value) {
+  screen.innerHTML = `<p class="number" id="typed">${value || '+'}</p>`;
+  const pad = document.createElement('div');
+  pad.className = 'pad';
+  ['1','2','3','4','5','6','7','8','9','+','0','⌫'].forEach((k) => {
+    pad.append(button(k, '', () => {
+      TapeSound.clunk();
+      value = k === '⌫' ? value.slice(0, -1) : value + k;
+      document.getElementById('typed').textContent = value || '+';
+    }));
+  });
+  controls.replaceChildren(pad, button('Use this number', 'big', () => done(value || NUMBER)));
+}
+
+function step4() {
+  set('on', 'blink');
+  TapeSound.say(`I heard ${SPOKEN}. Is that right?`, { lang: 'en-US' });
+  screen.innerHTML = `
+    <p class="say">I heard:</p>
+    <p class="number">${NUMBER}</p>
+    <p class="digit-read">${SPOKEN}</p>
+    <p class="say">Is that right?</p>`;
+  controls.replaceChildren(
+    button("Yes, that's right", 'big', () => done(NUMBER)),
+    button('No, let me type it', 'quiet', () => keypad(''))
+  );
+}
+
+function done(number) {
+  TapeSound.clunk();
+  TapeSound.say('Message recorded. Goodbye.', { lang: 'en-US' });
+  set('off', 'off');
+  screen.innerHTML = `
+    <p class="say">Message recorded.</p>
+    <p class="sub">${fromStation ? 'The station has your message' : 'The owner has your message'} and will call you back on <strong>${number}</strong> if it's a fit.</p>`;
+  controls.replaceChildren(button('Call again', 'quiet', step0));
+}
+
+step0();
+</script>
+</body>
+</html>

@@ -62,6 +62,16 @@ The spooky design is the risk signal, not decoration. Every effect tells the own
 - The deck is a beige 1980s machine on a green leather desk pad.
 - A scam darkens the room, bleeds the LED, chews the tape, burns the slip edges and stamps "Do not call back". The reason line stays perfectly sharp.
 
+**Caller page reference: `docs/design/call.html`.** The flow is:
+1. A notice that an automated machine answers.
+2. The machine picks up with tape hiss and the voice typing out on screen.
+3. The 1 kHz beep, then hold to talk.
+4. A follow-up question, then the number read back digit by digit, or typed on the keypad.
+5. "Message recorded".
+Sounds are synthesised with Web Audio in `docs/design/tape-sound.js`: the key clunk, the beep, tape hiss, and possessed tape wow for scams. No audio files ship.
+
+**One universe with Page 100 (the other Kiroween entry):** `?from=page100` turns the call page into the "Page 100 station line". The tape label, greeting and copy change, and the caller leaves a message for the teletext station. Page 777 on Page 100 dials this line. A judge who opens both entries finds one world.
+
 ## Constraints
 - $0 to run: the Workers AI free allocation (10,000 Neurons/day, about 200 minutes of Whisper), the Workers and D1 free tiers, and browser TTS. Before building, check that the chosen models are not on the list restricted for the Free plan, which return 403.
 - No secrets exist: the AI binding replaces an API key. The owner PIN is stored hashed.

@@ -503,6 +503,7 @@ body[data-state="scam"] .ghosts::after { opacity: 0.08; filter: blur(6px); trans
   <p class="note">Design reference for Kiro. Pick a track to see each state. The scarier the deck looks, the more dangerous the call: the room darkens, the LED bleeds, the tape chews and the slip burns, while the reason line stays perfectly sharp.</p>
 </main>
 
+<script src="tape-sound.js"></script>
 <script>
 const BRIEFS = {
   real: {
@@ -552,7 +553,28 @@ function show(state) {
   document.querySelectorAll('.track').forEach(t => t.setAttribute('aria-pressed', String(t.dataset.pick === state)));
 }
 
-document.querySelectorAll('.track').forEach(t => t.addEventListener('click', () => show(t.dataset.pick)));
+const PLAY_MS = { real: 1800, sales: 2400, scam: 4200 };
+let playTimer = null;
+
+function play(state) {
+  TapeSound.clunk();
+  TapeSound.startHiss(state === 'scam');
+  clearTimeout(playTimer);
+  playTimer = setTimeout(TapeSound.stopHiss, PLAY_MS[state]);
+  if (state === 'scam') {
+    setTimeout(() => TapeSound.say("I've heard your voice before.", { possessed: true }), 500);
+  }
+}
+
+document.querySelectorAll('.track').forEach(t => t.addEventListener('click', () => {
+  show(t.dataset.pick);
+  play(t.dataset.pick);
+}));
+document.querySelectorAll('.key').forEach(k => k.addEventListener('click', () => {
+  TapeSound.clunk();
+  if (k.textContent.trim() === 'Play message') play(document.body.dataset.state);
+  else TapeSound.stopHiss();
+}));
 show(new URLSearchParams(location.search).get('state') || 'real');
 </script>
 </body>
