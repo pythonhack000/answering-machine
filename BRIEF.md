@@ -41,6 +41,11 @@ Typical owners: someone selling a car online, a freelancer with a public number,
   - **Ignore**: the machine never picks up for this caller or device. The call link shows "This line is not taking calls", and nothing reaches the deck.
   - **Haunt** (see below): the machine keeps the caller busy on purpose.
   - Quiet hours: outside the hours the owner sets, the machine takes a message but marks nothing urgent.
+- **People you know, but not now:** the owner names a caller from any track ("This is Aziz"). The machine recognises them next time by the confirmed callback number or the device. Then, per person:
+  - **Not now**: snooze them for 1 hour, until tonight, or until the owner says otherwise. The machine answers politely ("He can't talk right now, I'll pass it on"), takes the message, and does not ping the owner until the snooze ends. When it ends, the deck shows "Aziz called twice while you were busy".
+  - **Never**: the person is ignored for good, as above. The owner can undo it from the deck.
+  - **A personal line**: an optional greeting just for that person ("Mom, I'm in class, I'll call after four.").
+  - The caller is never told they were snoozed or blocked. They hear the same calm machine as everyone else.
 - **Haunt the scammer (the Halloween mode):** when a call is classified SCAM with high confidence (or the owner taps "Haunt this caller"), the machine stops screening and starts wasting the scammer's time.
   - It turns into a slow, confused, slightly spooky old machine: it mishears, asks them to repeat, wanders off ("hold on, the tape is slipping..."), and almost gives a code but loses the thread.
   - It never gives real data. It only stalls.
