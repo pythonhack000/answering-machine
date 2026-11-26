@@ -36,6 +36,19 @@ Typical owners: someone selling a car online, a freelancer with a public number,
   - If the caller refuses to leave a number, the brief says so. That is a signal too.
 - **Call back in one tap:** every REAL track in the brief has a big "Call back" button (a `tel:` link) with the confirmed number, plus "Copy number". Scam tracks never get a call-back button; they show "Do not call back" instead.
 - **Check a message:** the owner (or anyone with the deck link) pastes a suspicious SMS or messenger text, or uploads a short voice message. The same classifier returns REAL / SALES / SCAM with the reason, and the result becomes a track on the tape. Most scams arrive as texts, so this covers them with the same backend.
+- **Who gets through (owner rules):** the owner decides how the machine treats a caller, from the deck, per caller or for everyone:
+  - **Answer** (default): screen the call and write a brief.
+  - **Ignore**: the machine never picks up for this caller or device. The call link shows "This line is not taking calls", and nothing reaches the deck.
+  - **Haunt** (see below): the machine keeps the caller busy on purpose.
+  - Quiet hours: outside the hours the owner sets, the machine takes a message but marks nothing urgent.
+- **Haunt the scammer (the Halloween mode):** when a call is classified SCAM with high confidence (or the owner taps "Haunt this caller"), the machine stops screening and starts wasting the scammer's time.
+  - It turns into a slow, confused, slightly spooky old machine: it mishears, asks them to repeat, wanders off ("hold on, the tape is slipping..."), and almost gives a code but loses the thread.
+  - It never gives real data. It only stalls.
+  - The deck shows a live counter: "You wasted 6 min 12 s of a scammer's time". The track gets its own haunted label.
+  - Safety:
+    - It only switches after the honest screening questions, and only on a high-confidence SCAM or the owner's tap. A real caller who was misjudged can still say "I am a real buyer", which drops it back to normal screening and flags the track for the owner.
+    - Time cap: 10 minutes, to keep the free AI quota.
+  - Prior art exists (scam-baiting bots run by phone companies and hobbyists). What we add: it's built into a personal answering machine anyone can share as a link, the owner is in control, and it's a haunting you can watch on the deck.
 - **Owner side:** a cassette deck UI, with a list of tracks, filter by type, a red scam flag, mark as read, and delete. It's private behind the owner's link plus a PIN.
 - **Backend:** one Cloudflare Worker that calls Workers AI through the `AI` binding, so there is no API key at all. It rate-limits per IP and caps each call at 60 s of audio and 4 turns. The static front end is served by the same Worker (static assets).
 - **Storage:** Cloudflare D1 (free tier). Message rows only, with transcripts as text and no audio stored.
@@ -88,7 +101,7 @@ Sounds are synthesised with Web Audio in `docs/design/tape-sound.js`: the key cl
 1. The owner is selling a car and puts the call link in the listing.
 2. A buyer calls in Russian, asks about the mileage and leaves a number. The machine reads his number back digit by digit, and he confirms it. On the owner's deck: REAL, a two-line brief in English (the owner's language), and a "Call back" button. The owner taps it and the phone dials the buyer. That closes the loop on screen: the machine filtered out the spam and brought the owner a buyer.
 3. "Bank security" calls: "your card is blocked, tell me the code from the SMS". The machine keeps asking questions and the caller loses patience. The track gets a red SCAM flag, chewed tape, and the reason in plain words.
-4. The same scammer tries again: "I've heard your voice before," and the machine hangs up.
+4. The same scammer tries again: "I've heard your voice before." This time the owner taps **Haunt**: the machine drags him through three minutes of slipping tape and mishearing, and the counter on the deck climbs.
 5. One shot of the language switch: English / Russian / Tajik.
 6. Easter egg: on page 888 of Page 100 (the teletext entry), "call the station" opens this machine. The two entries are linked.
 
