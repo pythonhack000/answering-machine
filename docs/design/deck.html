@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Answering Machine: deck design</title>
+<meta name="description" content="Design reference for the owner deck: a 1980s answering machine where the creepier the tape looks, the more dangerous the call.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Instrument+Sans:wght@400;600&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+/* Design reference only. Kiro implements the real deck from this file.
+   Tokens: one accent (the record LED). Everything else is plastic, paper and felt. */
+:root {
+  --felt: #1e3a2f;          /* green leather desk pad */
+  --felt-dark: #142820;
+  --plastic: #cfc7b6;       /* 1980s beige housing */
+  --plastic-hi: #e3dccd;
+  --plastic-lo: #a69e8d;
+  --panel: #2b2926;         /* smoked panel around the cassette */
+  --ink: #26231f;
+  --muted: #6d665a;
+  --led: #ff3b2f;
+  --slip: #f6c9cf;          /* pink message slip */
+  --slip-ink: #3a1e24;
+  --dymo-real: #17171a;
+  --dymo-sales: #8b8f93;
+  --dymo-scam: #c4171b;
+  --danger: 0;              /* 0 = calm, 1 = possessed; set per selected track */
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; min-height: 100%; overflow-x: hidden; }
+
+body {
+  background: var(--felt);
+  color: var(--ink);
+  font: 16px/1.5 "Instrument Sans", system-ui, sans-serif;
+  transition: background-color 900ms ease;
+}
+
+/* The room darkens and turns red as danger rises. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 30% 40%, rgb(255 40 30 / calc(var(--danger) * 0.18)), rgb(0 0 0 / calc(var(--danger) * 0.72)) 75%);
+  transition: background 900ms ease;
+}
+
+body[data-state="scam"] { --danger: 1; background: var(--felt-dark); }
+
+.desk {
+  position: relative;
+  z-index: 1;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 40px 16px 64px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+}
+
+/* ---------- The machine ---------- */
+
+.machine {
+  border-radius: 22px 22px 28px 28px;
+  padding: 22px;
+  background: linear-gradient(180deg, var(--plastic-hi), var(--plastic) 30%, var(--plastic) 80%, var(--plastic-lo));
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.55),
+    inset 0 -3px 0 rgb(0 0 0 / 0.18),
+    0 30px 60px -20px rgb(0 0 0 / 0.75);
+}
+
+.machine__top {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 18px;
+  align-items: stretch;
+}
+
+.window {
+  position: relative;
+  border-radius: 12px;
+  background: var(--panel);
+  padding: 18px;
+  box-shadow: inset 0 3px 10px rgb(0 0 0 / 0.7);
+}
+
+.cassette {
+  position: relative;
+  aspect-ratio: 2.4 / 1;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #3b3833, #24221f);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  justify-items: center;
+  overflow: hidden;
+}
+
+.cassette__label {
+  position: absolute;
+  inset: 8% 6% auto;
+  height: 26%;
+  border-radius: 3px;
+  background: #ece6d6;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  font: 13px/1 "Special Elite", monospace;
+  color: #3a352c;
+  transition: transform 600ms ease, background 600ms ease;
+}
+
+body[data-state="scam"] .cassette__label {
+  background: #e6c9b9;
+  clip-path: polygon(0 0, 62% 0, 66% 38%, 60% 70%, 64% 100%, 0 100%);
+  transform: rotate(-2deg) translateY(2px);
+}
+
+.reel {
+  width: 34%;
+  aspect-ratio: 1;
+  margin-top: 18%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #e9e4d8 0 18%, transparent 19%),
+    repeating-conic-gradient(#e9e4d8 0 8deg, transparent 8deg 60deg),
+    radial-gradient(circle, #5a4630 0 62%, #3a2d20 63% 100%);
+  animation: spin 2.4s linear infinite;
+}
+
+.reel + .reel { animation-duration: 1.9s; }
+
+body[data-state="sales"] .reel { animation-duration: 4.5s; filter: saturate(0.4) brightness(0.85); }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Chewed tape: spills out of the cassette when a scam plays. */
+.chew {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -8px;
+  height: 46%;
+  opacity: 0;
+  transition: opacity 500ms ease;
+  pointer-events: none;
+}
+
+body[data-state="scam"] .chew { opacity: 1; }
+body[data-state="scam"] .chew path { animation: writhe 3.2s ease-in-out infinite alternate; }
+
+@keyframes writhe {
+  from { d: path("M0 10 C 40 60, 80 -10, 120 40 S 200 80, 240 20 S 300 70, 330 30"); }
+  to   { d: path("M0 14 C 50 0, 90 70, 130 24 S 210 -6, 250 50 S 310 10, 330 40"); }
+}
+
+.counter {
+  display: grid;
+  align-content: space-between;
+  justify-items: center;
+  gap: 12px;
+  padding: 6px 4px;
+}
+
+.counter__digits {
+  display: flex;
+  gap: 3px;
+}
+
+.counter__digits span {
+  width: 26px;
+  height: 38px;
+  border-radius: 3px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, #111 0 48%, #1c1c1c 52%);
+  color: #f1ede2;
+  font: 22px/1 "Michroma", sans-serif;
+}
+
+.counter__name {
+  font: 9px/1.2 "Michroma", sans-serif;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  text-align: center;
+}
+
+.led {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--led);
+  box-shadow: 0 0 8px var(--led), 0 0 calc(18px + var(--danger) * 140px) rgb(255 59 47 / calc(0.5 + var(--danger) * 0.4));
+  animation: blink 1.4s steps(1) infinite;
+  transition: box-shadow 900ms ease;
+}
+
+body[data-state="scam"] .led { animation: dread 0.9s ease-in-out infinite; }
+
+@keyframes blink { 50% { opacity: 0.25; } }
+@keyframes dread { 0%, 100% { opacity: 1; } 40% { opacity: 0.55; } 55% { opacity: 1; } 70% { opacity: 0.7; } }
+
+.keys {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 12px;
+}
+
+.key {
+  min-height: 52px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #4a4741, #2f2d29);
+  color: #ebe6da;
+  font: 11px/1 "Michroma", sans-serif;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 4px 0 #191816, 0 6px 10px rgb(0 0 0 / 0.35);
+  transition: transform 80ms ease, box-shadow 80ms ease;
+}
+
+.key:hover { filter: brightness(1.12); }
+.key:active { transform: translateY(3px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 1px 0 #191816; }
+.key:focus-visible, .track:focus-visible { outline: 3px solid #1b6bff; outline-offset: 3px; }
+
+/* ---------- The tape index: Dymo labels ---------- */
+
+.tracks {
+  margin: 20px 0 0;
+  padding: 16px;
+  list-style: none;
+  border-radius: 12px;
+  background: var(--plastic-lo);
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.25);
+  display: grid;
+  gap: 10px;
+}
+
+.track {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: var(--ink);
+  font: inherit;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.track:hover { background: rgb(255 255 255 / 0.18); transform: translateY(-2px); }
+.track[aria-pressed="true"] { background: rgb(255 255 255 / 0.32); }
+
+.dymo {
+  display: inline-block;
+  padding: 5px 10px 4px;
+  border-radius: 2px;
+  color: #fff;
+  font: 13px/1 "Michroma", sans-serif;
+  letter-spacing: 0.12em;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.5), 0 -1px 0 rgb(255 255 255 / 0.35);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+.dymo--real { background: var(--dymo-real); }
+.dymo--sales { background: var(--dymo-sales); }
+.dymo--scam {
+  background: var(--dymo-scam);
+  clip-path: polygon(0 0, 100% 0, 94% 35%, 100% 60%, 92% 100%, 0 100%);
+  padding-right: 18px;
+}
+
+.track__who { font-weight: 600; }
+.track__line { display: block; font-weight: 400; color: var(--muted); font-size: 14px; }
+.track__time { font: 12px/1 "Michroma", sans-serif; color: var(--muted); }
+
+/* ---------- The message slip ---------- */
+
+.slip {
+  position: relative;
+  padding: 28px 28px 24px;
+  background: var(--slip);
+  color: var(--slip-ink);
+  border-radius: 2px;
+  box-shadow: 0 24px 40px -18px rgb(0 0 0 / 0.7), 0 2px 0 rgb(0 0 0 / 0.08);
+  transform: rotate(1.2deg);
+  transition: transform 700ms ease, filter 700ms ease;
+  font-family: "Special Elite", monospace;
+}
+
+.slip h2 {
+  margin: 0 0 18px;
+  font: 400 26px/1.1 "Special Elite", monospace;
+  letter-spacing: 0.02em;
+}
+
+.slip dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; }
+.slip dt { font: 600 13px/1.6 "Instrument Sans", sans-serif; color: #7a4a52; }
+.slip dd { margin: 0; border-bottom: 1px solid rgb(58 30 36 / 0.25); }
+
+.slip__message {
+  margin: 18px 0;
+  min-height: 5.5em;
+  line-height: 1.7;
+  background: repeating-linear-gradient(transparent 0 calc(1.7em - 1px), rgb(58 30 36 / 0.22) calc(1.7em - 1px) 1.7em);
+}
+
+.ticks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; font: 14px/1.4 "Instrument Sans", sans-serif; }
+.ticks span::before { content: "\2610"; margin-right: 8px; }
+.ticks .on::before { content: "\2612"; }
+
+.slip__actions { margin-top: 22px; display: flex; gap: 12px; flex-wrap: wrap; }
+
+.btn {
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  font: 600 16px/1 "Instrument Sans", sans-serif;
+  cursor: pointer;
+  transition: transform 80ms ease, filter 120ms ease;
+}
+
+.btn:hover { filter: brightness(1.08); }
+.btn:active { transform: translateY(2px); }
+.btn--call { background: var(--ink); color: #fff; }
+.btn--ghost { background: transparent; color: var(--slip-ink); box-shadow: inset 0 0 0 2px rgb(58 30 36 / 0.4); }
+
+/* The possessed slip: charred edges, a stamp, the reason stays razor sharp. */
+body[data-state="scam"] .slip {
+  transform: rotate(-2.5deg);
+  background: linear-gradient(180deg, #efc3b7, #e3a99b);
+  /* Burnt from the edges inwards. */
+  box-shadow:
+    inset 0 0 0 2px rgb(40 12 6 / 0.55),
+    inset 0 0 26px 8px rgb(70 22 10 / 0.65),
+    inset 0 0 70px 10px rgb(120 40 20 / 0.25),
+    0 0 60px rgb(255 59 47 / 0.35),
+    0 24px 40px -18px rgb(0 0 0 / 0.8);
+}
+
+body[data-state="scam"] .machine {
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.4),
+    inset 0 -3px 0 rgb(0 0 0 / 0.18),
+    0 0 120px -10px rgb(255 59 47 / 0.35),
+    0 30px 60px -20px rgb(0 0 0 / 0.75);
+}
+
+.stamp {
+  position: absolute;
+  right: 22px;
+  bottom: 74px;
+  padding: 8px 14px;
+  border: 4px solid var(--dymo-scam);
+  border-radius: 6px;
+  color: var(--dymo-scam);
+  font: 20px/1 "Michroma", sans-serif;
+  letter-spacing: 0.06em;
+  transform: rotate(-14deg) scale(1.6);
+  opacity: 0;
+  mix-blend-mode: multiply;
+  transition: opacity 200ms ease, transform 260ms cubic-bezier(0.2, 1.6, 0.4, 1);
+  pointer-events: none;
+}
+
+body[data-state="scam"] .stamp { opacity: 0.9; transform: rotate(-14deg) scale(1); }
+
+.reason {
+  display: none;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  background: #fff;
+  color: #000;
+  font: 600 15px/1.4 "Instrument Sans", sans-serif;
+  box-shadow: 0 0 0 2px var(--dymo-scam);
+}
+
+body[data-state="scam"] .reason { display: block; }
+
+.ghosts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ghosts::before, .ghosts::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: var(--slip);
+  opacity: 0;
+  transition: opacity 900ms ease, transform 900ms ease;
+  z-index: -1;
+}
+
+body[data-state="scam"] .ghosts::before { opacity: 0.16; filter: blur(3px); transform: translate(-16px, -12px) rotate(-5deg); }
+body[data-state="scam"] .ghosts::after { opacity: 0.08; filter: blur(6px); transform: translate(-30px, -24px) rotate(-9deg); }
+
+.note {
+  grid-column: 1 / -1;
+  color: #cfe3d8;
+  font-size: 14px;
+  max-width: 70ch;
+}
+
+@media (max-width: 900px) {
+  .desk { grid-template-columns: 1fr; }
+  .slip, body[data-state="scam"] .slip { transform: none; }
+}
+
+@media (max-width: 520px) {
+  .machine { padding: 14px; }
+  .track { grid-template-columns: auto 1fr; gap: 10px; }
+  .track__time { display: none; }
+  .slip { padding: 22px 18px 20px; }
+  .stamp { bottom: auto; top: 14px; right: 10px; font-size: 13px; padding: 6px 10px; border-width: 3px; }
+  body[data-state="scam"] .stamp { transform: rotate(-10deg) scale(1); }
+  .slip h2 { font-size: 22px; padding-right: 150px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reel, .led, .chew path { animation: none !important; }
+  .slip, .stamp, body, body::after { transition: none; }
+}
+</style>
+</head>
+<body data-state="real">
+<main class="desk">
+  <section class="machine" aria-label="Answering machine">
+    <div class="machine__top">
+      <div class="window">
+        <div class="cassette">
+          <div class="cassette__label" id="tape-label">Side A: Car for sale</div>
+          <div class="reel"></div>
+          <div class="reel"></div>
+          <svg class="chew" viewBox="0 0 330 80" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 10 C 40 60, 80 -10, 120 40 S 200 80, 240 20 S 300 70, 330 30" fill="none" stroke="#3a2a1a" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+      <div class="counter">
+        <div class="counter__digits" aria-label="3 messages"><span>0</span><span>0</span><span>3</span></div>
+        <span class="led" aria-hidden="true"></span>
+        <span class="counter__name">Messages</span>
+      </div>
+    </div>
+
+    <div class="keys">
+      <button class="key" type="button">Play message</button>
+      <button class="key" type="button">Skip</button>
+      <button class="key" type="button">Erase</button>
+    </div>
+
+    <ul class="tracks">
+      <li><button class="track" type="button" data-pick="real" aria-pressed="true">
+        <span class="dymo dymo--real">Real</span>
+        <span class="track__who">Rustam, buyer<span class="track__line">Asks about mileage, can view it Saturday</span></span>
+        <span class="track__time">14:02</span>
+      </button></li>
+      <li><button class="track" type="button" data-pick="sales">
+        <span class="dymo dymo--sales">Sales</span>
+        <span class="track__who">Unknown caller<span class="track__line">Offers to "buy any car today", no name</span></span>
+        <span class="track__time">14:31</span>
+      </button></li>
+      <li><button class="track" type="button" data-pick="scam">
+        <span class="dymo dymo--scam">Scam</span>
+        <span class="track__who">"Bank security"<span class="track__line">Card blocked, wants the code from an SMS</span></span>
+        <span class="track__time">15:10</span>
+      </button></li>
+    </ul>
+  </section>
+
+  <section class="slip" aria-live="polite" aria-label="Message brief">
+    <div class="ghosts" aria-hidden="true"></div>
+    <h2 id="slip-title">While you were out</h2>
+    <p class="reason" id="slip-reason"></p>
+    <dl>
+      <dt>From</dt><dd id="slip-from"></dd>
+      <dt>Phone</dt><dd id="slip-phone"></dd>
+      <dt>Language</dt><dd id="slip-lang"></dd>
+    </dl>
+    <p class="slip__message" id="slip-message"></p>
+    <div class="ticks" id="slip-ticks"></div>
+    <div class="slip__actions" id="slip-actions"></div>
+    <div class="stamp" aria-hidden="true">Do not call back</div>
+  </section>
+
+  <p class="note">Design reference for Kiro. Pick a track to see each state. The scarier the deck looks, the more dangerous the call: the room darkens, the LED bleeds, the tape chews and the slip burns, while the reason line stays perfectly sharp.</p>
+</main>
+
+<script>
+const BRIEFS = {
+  real: {
+    tape: 'Side A: Car for sale',
+    from: 'Rustam, wants to buy the car',
+    phone: '+992 90 000 0000 (confirmed, read back)',
+    lang: 'Russian, brief in English',
+    message: 'Saw the listing. Asked about the mileage and whether the price is final. Can come to see it on Saturday morning.',
+    ticks: [['Please call', true], ['Will call again', false], ['Wants to meet', true], ['Urgent', false]],
+    actions: '<button class="btn btn--call" type="button">Call back</button><button class="btn btn--ghost" type="button">Copy number</button>',
+    reason: ''
+  },
+  sales: {
+    tape: 'Side A: Car for sale',
+    from: 'Unknown caller',
+    phone: 'Refused to leave a number',
+    lang: 'Russian',
+    message: 'Says a company buys any car today for cash. Would not give a name or a company. Hung up after the second question.',
+    ticks: [['Please call', false], ['Will call again', true], ['Wants to meet', false], ['Urgent', false]],
+    actions: '<button class="btn btn--ghost" type="button">Mark as read</button>',
+    reason: ''
+  },
+  scam: {
+    tape: 'Side A: Car f',
+    from: 'Claims to be "bank security"',
+    phone: 'Withheld',
+    lang: 'English',
+    message: 'Said your card is blocked and money will be lost in ten minutes. Asked for the code from the SMS you are about to receive. Got angry when the machine asked which bank.',
+    ticks: [['Please call', false], ['Will call again', true], ['Wants to meet', false], ['Urgent', true]],
+    actions: '<button class="btn btn--ghost" type="button">Block this caller</button>',
+    reason: 'Asked for an SMS code and claimed to be your bank. Banks never ask for that.'
+  }
+};
+
+function show(state) {
+  const b = BRIEFS[state];
+  document.body.dataset.state = state;
+  document.getElementById('tape-label').textContent = b.tape;
+  document.getElementById('slip-from').textContent = b.from;
+  document.getElementById('slip-phone').textContent = b.phone;
+  document.getElementById('slip-lang').textContent = b.lang;
+  document.getElementById('slip-message').textContent = b.message;
+  document.getElementById('slip-reason').textContent = b.reason;
+  document.getElementById('slip-ticks').innerHTML = b.ticks
+    .map(([t, on]) => `<span class="${on ? 'on' : ''}">${t}</span>`).join('');
+  document.getElementById('slip-actions').innerHTML = b.actions;
+  document.querySelectorAll('.track').forEach(t => t.setAttribute('aria-pressed', String(t.dataset.pick === state)));
+}
+
+document.querySelectorAll('.track').forEach(t => t.addEventListener('click', () => show(t.dataset.pick)));
+show(new URLSearchParams(location.search).get('state') || 'real');
+</script>
+</body>
+</html>

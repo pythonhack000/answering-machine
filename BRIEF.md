@@ -56,6 +56,12 @@ The spooky design is the risk signal, not decoration. Every effect tells the own
 - All motion respects prefers-reduced-motion. Then the effects become static states: a torn label, a red frame. The meaning stays; only the motion goes.
 - No stock photos or brand names on the hardware.
 
+**Design reference: `docs/design/deck.html`.** Open it and pick each track. Kiro builds the real deck from it:
+- The brief is a pink "While you were out" message slip.
+- Track names are embossed Dymo label tape: black for REAL, grey for SALES, red and torn for SCAM.
+- The deck is a beige 1980s machine on a green leather desk pad.
+- A scam darkens the room, bleeds the LED, chews the tape, burns the slip edges and stamps "Do not call back". The reason line stays perfectly sharp.
+
 ## Constraints
 - $0 to run: the Workers AI free allocation (10,000 Neurons/day, about 200 minutes of Whisper), the Workers and D1 free tiers, and browser TTS. Before building, check that the chosen models are not on the list restricted for the Free plan, which return 403.
 - No secrets exist: the AI binding replaces an API key. The owner PIN is stored hashed.
