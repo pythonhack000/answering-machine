@@ -1,6 +1,6 @@
 # Answering Machine
 
-Kiroween 2026 entry, category **Resurrection**. Deadline: Dec 4, 2026, 2:00 PM PT.
+Kiroween 2026 entry, category **Costume Contest** (a haunting UI where the spooky design serves the function). Deadline: Dec 4, 2026, 2:00 PM PT.
 
 ## The idea
 The home answering machine is back, with a brain. It sounded dumb (a beep and a tape), but it did one job well: you didn't have to pick up for strangers. Today strangers call, text and DM nonstop, and a lot of them are scammers.
@@ -35,14 +35,25 @@ Typical owners: someone selling a car online, a freelancer with a public number,
   - The number is normalised to E.164 by a pure, unit-tested function (spoken digits in English, Russian and Tajik, "double five", local formats with a default country code).
   - If the caller refuses to leave a number, the brief says so. That is a signal too.
 - **Call back in one tap:** every REAL track in the brief has a big "Call back" button (a `tel:` link) with the confirmed number, plus "Copy number". Scam tracks never get a call-back button; they show "Do not call back" instead.
+- **Check a message:** the owner (or anyone with the deck link) pastes a suspicious SMS or messenger text, or uploads a short voice message. The same classifier returns REAL / SALES / SCAM with the reason, and the result becomes a track on the tape. Most scams arrive as texts, so this covers them with the same backend.
 - **Owner side:** a cassette deck UI, with a list of tracks, filter by type, a red scam flag, mark as read, and delete. It's private behind the owner's link plus a PIN.
 - **Backend:** one Cloudflare Worker that calls Workers AI through the `AI` binding, so there is no API key at all. It rate-limits per IP and caps each call at 60 s of audio and 4 turns. The static front end is served by the same Worker (static assets).
 - **Storage:** Cloudflare D1 (free tier). Message rows only, with transcripts as text and no audio stored.
 - **Halloween touch:** the machine has a cassette personality. Tape hiss, a mechanical click when it picks up, warble on the voice. A scam call gets "chewed tape" (the track label tears) and when a device that was already flagged as a scammer calls again, the machine says "I've heard your voice before" (a hashed device ID, not voice biometrics). It's spooky but tasteful.
 
-## Look
-- The owner deck is a 1980s answering machine seen from above. One accent colour: the red record LED. Everything else is warm grey plastic and a cassette window that shows the tape winding while a message plays.
-- The caller page is minimal. One big button and a reel animation while the machine talks.
+## Look: the creepier the tape, the more dangerous the call
+The spooky design is the risk signal, not decoration. Every effect tells the owner something about the call.
+- **The deck**: a 1980s answering machine seen from above, in warm grey plastic. There is one accent colour, the red record LED. The cassette window shows the tape winding while a message plays.
+- **REAL tracks**: a clean, warm label, the tape runs smoothly, and the machine's voice is clear.
+- **SALES tracks**: a dull, dusty label and a slow, sagging tape.
+- **SCAM tracks** are "possessed":
+  - the tape warps and chews, and the label is torn;
+  - the red LED bleeds into the frame and flickers in time with the danger score;
+  - the machine's voice distorts (wow and flutter, pitch drop) when it reads the scam transcript back.
+  - The reason line ("asked for an SMS code") is the one thing left perfectly sharp.
+- **Repeat scammer**: the deck shows the earlier tracks from the same device stacked behind the new one, like ghosts.
+- **Caller page**: minimal. One big button, with the reels turning while the machine talks.
+- All motion respects prefers-reduced-motion. Then the effects become static states: a torn label, a red frame. The meaning stays; only the motion goes.
 - No stock photos or brand names on the hardware.
 
 ## Constraints
