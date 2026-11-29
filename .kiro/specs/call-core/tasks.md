@@ -66,9 +66,9 @@ Deviations from `design.md`, all small and made to keep one file per task:
 - [x] **T26** `test/core/choose-number.test.ts` (test). Typed valid beats transcribed valid; typed invalid with valid transcribed returns the transcribed one with source `transcribed`; both invalid returns `{ number: null, source: 'none' }`; empty and `null` inputs. Refs: US-04.1 to 04.3.
 - [x] **T27** `test/core/choose-number.property.test.ts` (test, property). P-C1 typed wins, P-C2 typed wins when both valid and differ, P-C3 result is one of the two normalised inputs or `null`, never mixed. Refs: US-04.1, 04.4, 04.5.
 - [x] **T28** `src/core/phone/choose-number.ts` (impl). `chooseNumber`. Makes T26 and T27 green.
-- [ ] **T29** `test/core/readback.test.ts` (test). Examples in `en`, `ru`, `tg` for `+992900000000`: spoken text starts with the plus word, uses single digit words, chunks joined by commas; `display` is `+992 90 000 0000`-style; `tg` uses Russian digit words; `renderReadbackSentence` replaces only `{digits}`. Refs: US-05.1 to 05.8.
-- [ ] **T30** `test/core/readback.property.test.ts` (test, property). P-R1 total over valid E.164 and every language, P-R2 chunks and display rebuild the number, P-R3 spoken words map back to the digits, P-R4 `normalisePhone(spoken)` returns the number, P-R5 `display` matches `^\+?[0-9 ]+$` and `spoken` has no numerals. Refs: US-05.1, 05.6, 05.8 to 05.11.
-- [ ] **T31** `src/core/phone/readback.ts` (impl). `Readback`, `buildReadback`, `renderReadbackSentence`, chunking by known calling-code lengths (design 4.4). Makes T29 and T30 green.
+- [x] **T29** `test/core/readback.test.ts` (test). Examples in `en`, `ru`, `tg` for `+992900000000`: spoken text starts with the plus word, uses single digit words, chunks joined by commas; `display` is `+992 90 000 0000`-style; `tg` uses Russian digit words; `renderReadbackSentence` replaces only `{digits}`. Refs: US-05.1 to 05.8.
+- [x] **T30** `test/core/readback.property.test.ts` (test, property). P-R1 total over valid E.164 and every language, P-R2 chunks and display rebuild the number, P-R3 spoken words map back to the digits, P-R4 `normalisePhone(spoken)` returns the number, P-R5 `display` matches `^\+?[0-9 ]+$` and `spoken` has no numerals. Refs: US-05.1, 05.6, 05.8 to 05.11.
+- [x] **T31** `src/core/phone/readback.ts` (impl). `Readback`, `buildReadback`, `renderReadbackSentence`, chunking by known calling-code lengths (design 4.4). Makes T29 and T30 green.
 - **Gate 3:** vitest green. All US-01 to US-05 criteria have a test.
 
 ## Phase 4: text shaping and filters
