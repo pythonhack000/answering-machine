@@ -76,8 +76,8 @@ Deviations from `design.md`, all small and made to keep one file per task:
 - [x] **P33** `src/call/protocol/wire.ts` (impl). `decodeResponse` (hand-written, total, returns `Result`), `parseRetryAfter`. Makes P31 and P32 green.
 - [x] **P34** `test/call/net-plan.test.ts` (test). Every cell of the design 6.2 table for `start`, `turn`, `event` and `tick`, with `Attempts` counting: network retries once for `turn` and `event`, never for `start`; `busy` retries up to `BUSY_RETRIES`; 429 gives `rate_limited` with `waitMin` only when `Retry-After` is at most 3 600 s; 503 gives `unavailable` for every kind; 413 `audio_too_long` gives `hold_hint`; 401 and 409 `stale` give `line_dropped` mid-call. `afterMs` is `NET_RETRY_DELAY_MS`. Refs: US-13.6 to 13.11, US-17, design 6.2.
 - [x] **P35** `src/call/protocol/net-plan.ts` (impl). `Raw`, `Attempts`, `Decision`, `decide`. Makes P34 green.
-- [ ] **P36** `test/call/support.test.ts` (test). `checkSupport`: insecure context, no `getUserMedia`, no `MediaRecorder`, no supported MIME type each give their reason, and the first failing check wins in the order of the `Support` reasons; all present gives `ok`. Refs: US-05.2, US-22.7.
-- [ ] **P37** `src/call/model/support.ts` (impl). `Probe`, `checkSupport`. Makes P36 green.
+- [x] **P36** `test/call/support.test.ts` (test). `checkSupport`: insecure context, no `getUserMedia`, no `MediaRecorder`, no supported MIME type each give their reason, and the first failing check wins in the order of the `Support` reasons; all present gives `ok`. Refs: US-05.2, US-22.7.
+- [x] **P37** `src/call/model/support.ts` (impl). `Probe`, `checkSupport`. Makes P36 green.
 - **Gate 3:** vitest green, typecheck green.
 
 ## Phase 4: the pure model
