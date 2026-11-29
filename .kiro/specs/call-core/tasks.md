@@ -155,9 +155,9 @@ Handler signature for all handler files: `(state, event, ctx) => { state: CallSt
 
 ## Phase 7: brief
 
-- [ ] **T82** `test/core/brief.test.ts` (test). One example per row of the design 7.4 table: REAL with a confirmed number, REAL without one (`refused` and `withheld`), SALES, SCAM (reason first, nothing tappable), parse error and `'failed_twice'` (UNCLASSIFIED with `could_not_classify`), `tg` marker, quiet hours drops the `urgent` tick, haunted fields, `claimedRealWhileHaunted` from the model flag or the machine flag, `check_message` gives `withheld`. Refs: US-14.1 to 14.12.
-- [ ] **T83** `test/core/brief.property.test.ts` (test, property). P-B1 phone comes from `CallFacts` only, P-B2 failure is `UNCLASSIFIED` with no call-back, P-B3 SCAM is never callable or tappable, P-B4 marker if and only if `tg`, P-B5 quiet hours, P-B6 confidence changes only `confidence`, P-B7 keys within `BRIEF_KEYS`, P-B8 serialisable. Refs: US-14.2, 14.5, 14.7, 14.9, 14.10, 14.13, 14.14.
-- [ ] **T84** `src/core/classifier/brief.ts` (impl). `Brief`, `CallFacts`, `PhoneStatus`, `BRIEF_KEYS`, `buildBrief`. Makes T82 and T83 green.
+- [x] **T82** `test/core/brief.test.ts` (test). One example per row of the design 7.4 table: REAL with a confirmed number, REAL without one (`refused` and `withheld`), SALES, SCAM (reason first, nothing tappable), parse error and `'failed_twice'` (UNCLASSIFIED with `could_not_classify`), `tg` marker, quiet hours drops the `urgent` tick, haunted fields, `claimedRealWhileHaunted` from the model flag or the machine flag, `check_message` gives `withheld`. Refs: US-14.1 to 14.12.
+- [x] **T83** `test/core/brief.property.test.ts` (test, property). P-B1 phone comes from `CallFacts` only, P-B2 failure is `UNCLASSIFIED` with no call-back, P-B3 SCAM is never callable or tappable, P-B4 marker if and only if `tg`, P-B5 quiet hours, P-B6 confidence changes only `confidence`, P-B7 keys within `BRIEF_KEYS`, P-B8 serialisable. Refs: US-14.2, 14.5, 14.7, 14.9, 14.10, 14.13, 14.14.
+- [x] **T84** `src/core/classifier/brief.ts` (impl). `Brief`, `CallFacts`, `PhoneStatus`, `BRIEF_KEYS`, `buildBrief`. Makes T82 and T83 green.
 - **Gate 7:** vitest green.
 
 ## Phase 8: public surface and wrap-up

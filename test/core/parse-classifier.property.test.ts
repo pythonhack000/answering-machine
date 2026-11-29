@@ -44,6 +44,23 @@ function parseAny(raw: string, lang: Parameters<typeof parseClassifierOutput>[1]
 
 const noBrace: fc.Arbitrary<string> = fc.string().map((s) => s.split('{').join(''));
 
+// The shared generator's `a\b` special carries two Latin letters. In a short ru or tg
+// field they tie with or outnumber the Cyrillic words, and the parser's script rule
+// (majority, design 7.3 step 11) rightly rejects the field. That is a generator
+// artefact, not a brace-matching case, so for ru and tg the letters go and the
+// backslash stays.
+const stripLatinSpecial = (lang: string, text: string): string =>
+  lang === 'en' ? text : text.split('a\\b').join('\\b');
+
+function arbSpecials(): fc.Arbitrary<[Parameters<typeof parseClassifierOutput>[1], Classification]> {
+  return arbLang
+    .chain((lang) => fc.tuple(fc.constant(lang), arbClassification(lang, { specials: true })))
+    .map(([lang, c]): [typeof lang, Classification] => [
+      lang,
+      { ...c, reason: stripLatinSpecial(lang, c.reason), summary: stripLatinSpecial(lang, c.summary) },
+    ]);
+}
+
 const WIRE_KEYS: readonly string[] = [
   'kind',
   'confidence',
@@ -254,7 +271,7 @@ describe('P-P4: braces and quotes inside strings (US-13.5)', () => {
   it('keeps reason and summary that contain braces, quotes and backslashes', () => {
     fc.assert(
       fc.property(
-        arbLang.chain((lang) => fc.tuple(fc.constant(lang), arbClassification(lang, { specials: true }))),
+        arbSpecials(),
         noBrace,
         fc.string(),
         ([lang, c], prefix, suffix) => {
@@ -269,7 +286,7 @@ describe('P-P4: braces and quotes inside strings (US-13.5)', () => {
   it('does so for the values the generator puts specials into', () => {
     fc.assert(
       fc.property(
-        arbLang.chain((lang) => fc.tuple(fc.constant(lang), arbClassification(lang, { specials: true }))),
+        arbSpecials(),
         ([lang, c]) => {
           const result = parseClassifierOutput(JSON.stringify(toWire(c), null, 2), lang);
           return result.ok && result.value.reason === c.reason && result.value.summary === c.summary;
@@ -365,7 +382,7 @@ describe('P-P7: round trip through serialiseClassification (US-13.22)', () => {
   it('also holds for indented JSON', () => {
     fc.assert(
       fc.property(
-        arbLang.chain((lang) => fc.tuple(fc.constant(lang), arbClassification(lang, { specials: true }))),
+        arbSpecials(),
         ([lang, c]) => {
           const raw = JSON.stringify(serialiseClassification(c), null, 2);
           expect(parseClassifierOutput(raw, lang)).toEqual({ ok: true, value: c });
