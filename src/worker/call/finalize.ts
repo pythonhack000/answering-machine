@@ -12,6 +12,7 @@
 import { FIELD_BOUNDS, bound, buildBrief, parseClassifierOutput } from '../../core';
 import type {
   CallFacts,
+  CallState,
   Classification,
   ClassifierInput,
   Lang,
@@ -79,6 +80,19 @@ async function phoneSave(deps: Deps, row: CallRow, d: Drive): Promise<PhoneSave>
   return { phoneE164: value, phoneStatus: 'confirmed', phoneHash };
 }
 
+// The state stored once the number is settled. A live state must carry the typed, heard and
+// read-back numbers to the next request. After the caller confirms, the machine is in
+// `closing` (or `ended`), and the confirmed number is kept only in `phone_e164` (US-32.3,
+// design 11.5). The closing step does not read these fields, and the brief takes the number
+// from `phone_e164`.
+function storedState(d: Drive): CallState {
+  if (d.state.tag !== 'ended' && d.state.tag !== 'closing') return d.state;
+  return {
+    ...d.state,
+    data: { ...d.state.data, typedNumber: null, heardNumber: null, confirmedNumber: null },
+  };
+}
+
 // The Haunt state of this request, else of the state it started in, else the row.
 function hauntStartedAt(call: LoadedCall, d: Drive): number | null {
   if (d.state.tag === 'haunt') return d.state.startedAtMs;
@@ -112,7 +126,7 @@ export async function finishCall(
   }
 
   const save: CallSave = {
-    stateJson: JSON.stringify(d.state),
+    stateJson: JSON.stringify(storedState(d)),
     dialogueJson: JSON.stringify(d.lines),
     flagsJson: JSON.stringify([...d.flags]),
     metaJson: JSON.stringify(d.meta),

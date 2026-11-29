@@ -2,10 +2,15 @@
 // The router takes its route table as an argument, so tests use stub routes and
 // `routes/index.ts` builds the real one. The function it returns never rejects.
 
+import { buildStepContext, seedFromRandom } from './call/context';
+import { drive } from './call/drive';
+import { finishCall, settleCall, type FinishOutcome } from './call/finalize';
+import { withCall } from './call/load';
 import type { Deps } from './env';
 import { apiError, audioContentType, originAllowed, readBodyLimited, readJsonBody, withSecurityHeaders } from './http';
 import { hit, ipKey, type BucketName } from './rate-limit';
 import { verifySession } from './session';
+import { validateCallEventRequest, validateTurnHeaders } from './validate';
 
 export interface ParsedRequest {
   readonly request: Request; // the original, for headers
@@ -62,6 +67,49 @@ function declaredLength(header: string | null): number | null {
   return Number(header.trim());
 }
 
+// Reads the call token and seq of a call request that is over its limit. The body of a
+// turn is audio and is never read here. The event body was already capped by the
+// Content-Length gate, so reading it costs no AI call and no more than 4 KiB.
+async function limitedCallIds(
+  request: Request,
+  bucket: 'call_turn' | 'call_event',
+): Promise<{ token: string; seq: number } | null> {
+  if (bucket === 'call_turn') {
+    const h = new Headers(request.headers);
+    h.set('X-Audio-Ms', '0'); // only the token and seq matter here
+    const v = validateTurnHeaders(h);
+    return v.ok ? { token: v.value.token, seq: v.value.seq } : null;
+  }
+  const body = await readJsonBody(request, 4096);
+  if (!body.ok) return null;
+  const v = validateCallEventRequest(body.value, request.headers.get('X-Call-Token'));
+  return v.ok ? { token: v.value.token, seq: v.value.seq } : null;
+}
+
+// Best effort: nothing here may change the 429 the caller gets. The `rate_limited` event
+// ends the call with an UNCLASSIFIED brief (no model call, token dead). Nothing is logged
+// beyond the shared 'unhandled' path, because errors may hold caller text.
+async function endLimitedCall(
+  request: Request,
+  bucket: 'call_turn' | 'call_event',
+  deps: Deps,
+): Promise<void> {
+  try {
+    const ids = await limitedCallIds(request, bucket);
+    if (ids === null) return;
+    const nowMs = deps.now();
+    const done = await withCall<FinishOutcome>(deps, ids.token, ids.seq, async (call) => {
+      const ctx = buildStepContext(call.ctx, nowMs, seedFromRandom(deps.random));
+      const d = await drive(deps, call, ctx, [{ tag: 'rate_limited' }]);
+      const work = await finishCall(deps, call, d);
+      return { save: work.save, value: work.value };
+    });
+    if (done.ok) await settleCall(deps, done.value);
+  } catch {
+    // The limiter answer still stands.
+  }
+}
+
 export function createRouter(
   routes: readonly Route[],
 ): (request: Request, deps: Deps) => Promise<Response> {
@@ -106,6 +154,11 @@ export function createRouter(
       const key = await ipKey(request.headers.get('CF-Connecting-IP'), deps.secrets.ipSalt);
       const result = await hit(deps.db, route.bucket, key, deps.now());
       if (!result.allowed) {
+        // US-06.6: a live call over its limit ends through the core, once. The answer is
+        // 429 either way, so a dead token or a lost race changes nothing for the caller.
+        if (route.bucket === 'call_turn' || route.bucket === 'call_event') {
+          await endLimitedCall(request, route.bucket, deps);
+        }
         const res = apiError('rate_limited');
         res.headers.set('Retry-After', String(result.retryAfterSec));
         return res;
