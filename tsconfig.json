@@ -7,7 +7,11 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "types": []
+    "types": [],
+    "skipLibCheck": true
   },
-  "include": ["src/core/**/*", "test/core/**/*"]
+  "include": [
+    "src/core/**/*",
+    "test/core/**/*"
+  ]
 }
