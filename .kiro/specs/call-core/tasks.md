@@ -121,8 +121,8 @@ Handler signature for all handler files: `(state, event, ctx) => { state: CallSt
 
 ### 6a Fallback and stall picking
 
-- [ ] **T67** `test/core/fallback.test.ts` (test). `nextFallback(used)` returns `ask_who`, `ask_reason`, `ask_more` in order and `null` after three; it never returns `ask_number`. `pickStall(seed, last, count)` is in `[0, count)` and differs from `last` when `count > 1` (property P-H9). Refs: US-08.10, US-12.5, P-H9.
-- [ ] **T68** `src/core/machine/fallback.ts` (impl). `nextFallback`, `pickStall`. Makes T67 green.
+- [x] **T67** `test/core/fallback.test.ts` (test). `nextFallback(used)` returns `ask_who`, `ask_reason`, `ask_more` in order and `null` after three; it never returns `ask_number`. `pickStall(seed, last, count)` is in `[0, count)` and differs from `last` when `count > 1` (property P-H9). Refs: US-08.10, US-12.5, P-H9.
+- [x] **T68** `src/core/machine/fallback.ts` (impl). `nextFallback`, `pickStall`. Makes T67 green.
 
 ### 6b Closing and ending
 
