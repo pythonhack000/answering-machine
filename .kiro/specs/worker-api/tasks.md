@@ -153,8 +153,8 @@ The Worker must not keep copies of core rules. These five core items do not exis
 - [x] **W79** `src/worker/prompts.ts` (impl). The text of design 8, `fence`, `repairNote`, `LANG_NAME`, `REGISTER`, `TG_NOTE`, and the call options (temperature, max tokens). All prompt text lives here. Makes W78 green.
 - [x] **W80** `test/worker/context.test.ts` (test, d1). `snapshotAtStart` produces the `CtxSnapshot` of design 6.1: `rule` from `resolveRule`, `quietHours` from the owner's zone, `hauntEnabled` from the caller row when not null else settings, `deviceFlaggedScam` from SCAM rows, `greeting` (`standard`, `page` for `page100`, `personal` for a caller with a greeting, bounded and stripped), `numberConfig` from settings; `buildStepContext(snapshot, nowMs, seed)` uses `DEFAULT_LIMITS` and passes `nowMs` unchanged; the seed is a 32-bit integer. Refs: US-10.2 to 10.7, US-09.4, design 6.1, D4.
 - [x] **W81** `src/worker/call/context.ts` (impl). Makes W80 green.
-- [ ] **W82** `test/worker/load.test.ts` (test, d1). `withCall(deps, token, seq, fn)`: unknown or finished token gives 401, wrong `seq` gives 409 `stale` with no AI call, held lock gives 409 `busy`; the lock is released when `fn` throws; a successful `fn` saves with compare-and-set and a lost race gives 409 `stale`; an invalid stored state ends the call as `hangup` and logs `bad_state`; `version` increases by 1 per request. Refs: US-15.1 to 15.6, design 6.2.
-- [ ] **W83** `src/worker/call/load.ts` (impl). `TURN_LOCK_MS`. Makes W82 green.
+- [x] **W82** `test/worker/load.test.ts` (test, d1). `withCall(deps, token, seq, fn)`: unknown or finished token gives 401, wrong `seq` gives 409 `stale` with no AI call, held lock gives 409 `busy`; the lock is released when `fn` throws; a successful `fn` saves with compare-and-set and a lost race gives 409 `stale`; an invalid stored state ends the call as `hangup` and logs `bad_state`; `version` increases by 1 per request. Refs: US-15.1 to 15.6, design 6.2.
+- [x] **W83** `src/worker/call/load.ts` (impl). `TURN_LOCK_MS`. Makes W82 green.
 - **Gate 10:** vitest green.
 
 ## Phase 11: call engine, classification, sweep, retention
