@@ -88,7 +88,7 @@ Deviations from `design.md`, all small and made to keep one file per task:
 ## Phase 5: classifier and turn parsers
 
 - [x] **T42** `src/core/classifier/schema.ts` (impl, types and constants). `ClassKind`, `Tick`, `Classification`, `ParseError`, `CLASSIFIER_JSON_SCHEMA` (design 7.2), field bounds re-exported from `limits.ts`. Exercised by T43 to T52.
-- [ ] **T43** `test/core/helpers/classifier-validator.ts` (helper). `validateClassification(x: unknown): boolean`, written independently from the JSON schema, not shared with the parser. Used by P-P2.
+- [x] **T43** `test/core/helpers/classifier-validator.ts` (helper). `validateClassification(x: unknown): boolean`, written independently from the JSON schema, not shared with the parser. Used by P-P2.
 - [ ] **T44** `test/core/helpers/classifier-arbitraries.ts` (helper). `arbClassification` within bounds, respecting the cross-field rules (SCAM has no number; a number and `numberRefused` never both set), plus `arbWireObject` (snake_case) and a key shuffler.
 - [ ] **T45** `test/core/fixtures/classifier/raw.ts` (fixture). Named invented strings: clean answer, fenced answer, prose before and after, Russian summary for an English owner, truncated JSON, empty string, SCAM with a number, lower-case `"scam"`, two objects, `confidence` as `"0.9"`, braces inside strings.
 - [ ] **T46** `test/core/extract-json.test.ts` (test). First balanced object; braces and escaped quotes inside strings; code fences; unbalanced input returns `null`; a second object is ignored. Refs: US-13.4 to 13.6.
