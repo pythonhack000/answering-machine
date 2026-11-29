@@ -53,7 +53,7 @@ The Worker must not keep copies of core rules. These five core items do not exis
 
 ## Phase 2: shared types, page config and i18n
 
-- [ ] **W14** `src/shared/api.ts` (impl, types only). `ErrorCode`, `ApiError`, `ClientAction`, `EndKind`, `CallResponse`, `StartRequest`, `StartResponse`, `CallEventRequest`, `TrackStatus`, `LiveInfo`, `TrackSummary`, `TranscriptLine`, `TrackDetail`, `Settings`, `CallerRecord`, `ListTracksQuery`, and the other request and response bodies of design 4. The deck imports this file. Exercised by `tsc` and the route tests. Refs: requirements "Shared types", design 4.
+- [x] **W14** `src/shared/api.ts` (impl, types only). `ErrorCode`, `ApiError`, `ClientAction`, `EndKind`, `CallResponse`, `StartRequest`, `StartResponse`, `CallEventRequest`, `TrackStatus`, `LiveInfo`, `TrackSummary`, `TranscriptLine`, `TrackDetail`, `Settings`, `CallerRecord`, `ListTracksQuery`, and the other request and response bodies of design 4. The deck imports this file. Exercised by `tsc` and the route tests. Refs: requirements "Shared types", design 4.
 - [ ] **W15** `test/worker/pages.test.ts` (test, pure). `PAGES` has exactly `default` and `page100`; `resolvePage(x)` returns `default` for `undefined`, `""`, `"PAGE100"`, `"__proto__"`, `"constructor"` and any other string, and `page100` only for the exact key; each entry has greeting, label and copy keys; the config is frozen. Refs: US-09.1, 09.2, `tech.md` (page 100 config object).
 - [ ] **W16** `src/shared/pages.ts` (impl). `PageId`, `PAGES`, `resolvePage`. Makes W15 green.
 - [ ] **W17** `src/shared/retention.ts` (impl, one line). `export const RETENTION_DAYS = 30 as const;`. Exercised by W95. Refs: US-30.1.
