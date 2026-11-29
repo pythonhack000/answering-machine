@@ -12,7 +12,7 @@ export function nextFallback(used: readonly FallbackKey[]): FallbackKey | null {
   return null;
 }
 
-// Pure stall choice: the shell supplies `seed`, so there is no Math.random here.
+// Pure stall choice: the shell supplies `seed`, so nothing random happens here.
 // The result is in [0, count) and differs from `last` whenever count > 1, so the
 // same stall line never plays twice in a row.
 export function pickStall(seed: number, last: StallIndex | null, count: number): StallIndex {
