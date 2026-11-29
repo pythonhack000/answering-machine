@@ -143,8 +143,8 @@ The Worker must not keep copies of core rules. These five core items do not exis
 
 ## Phase 10: prompts and call helpers
 
-- [ ] **W72** `test/worker/slots.test.ts` (test, pure). `slotsMissing`: name first, then reason, then `subject` while `questionsAsked < 3`, then `source` from question 3 on; empty when name and reason are known and `questionsAsked >= 4`. Refs: `voice.md` (what the questions are for), design 8.1.
-- [ ] **W73** `src/worker/call/slots.ts` (impl). `CallMeta`-based `slotsMissing`. Makes W72 green.
+- [x] **W72** `test/worker/slots.test.ts` (test, pure). `slotsMissing`: name first, then reason, then `subject` while `questionsAsked < 3`, then `source` from question 3 on; empty when name and reason are known and `questionsAsked >= 4`. Refs: `voice.md` (what the questions are for), design 8.1.
+- [x] **W73** `src/worker/call/slots.ts` (impl). `CallMeta`-based `slotsMissing`. Makes W72 green.
 - [ ] **W74** `test/worker/end-kind.test.ts` (test, pure). `endKind` maps `completed`, `hangup`, `no_message`, `owner_stop`, `haunt_cap` to `done` and leaves `not_taking_calls`, `out_of_tape`, `rate_limited` as they are; every `EndReason` is covered (exhaustive); `speakStyle` is `possessed` in Haunt and on the Haunt end line, and `normal` on the drop-back line. Refs: US-13.3, 13.4, design 3.
 - [ ] **W75** `src/worker/call/end-kind.ts` (impl). Makes W74 green.
 - [ ] **W76** `test/worker/dialogue.test.ts` (test, pure). `appendCaller` scrubs digit runs of 6 or more (numerals and spoken words) before storing; `appendMachine` stores the `SpeakSpec`; `forPrompt` returns at most the last 8 lines, bounded, with a `personal` greeting replaced by the standard one; `classifierTurns` keeps all `screen` lines plus the last 6 `haunt` lines, stays under 8 000 characters, drops `haunt` lines oldest first, then bounds the longest caller lines; `4111 1111 1111 1111` and `nine zero zero zero zero zero zero` are never present in the output. Refs: US-32.3, US-11.8, US-17.1, D6, D7.
