@@ -69,8 +69,8 @@ The Worker must not keep copies of core rules. These five core items do not exis
 
 ## Phase 4: logging and crypto
 
-- [ ] **W22** `test/worker/log.test.ts` (test, pure). `makeLog(sink)` writes one JSON line `{"event":..,...counts}`; counts must be integers (a string or object count is dropped); event names are limited to `[a-z_]+`; no other field is accepted. Refs: US-05.1.
-- [ ] **W23** `src/worker/log.ts` (impl). `makeLog`, the only file allowed to call `console`. Makes W22 green.
+- [x] **W22** `test/worker/log.test.ts` (test, pure). `makeLog(sink)` writes one JSON line `{"event":..,...counts}`; counts must be integers (a string or object count is dropped); event names are limited to `[a-z_]+`; no other field is accepted. Refs: US-05.1.
+- [x] **W23** `src/worker/log.ts` (impl). `makeLog`, the only file allowed to call `console`. Makes W22 green.
 - [ ] **W24** `test/worker/crypto.test.ts` (test, pure). `sha256` and `hmac` against known vectors; `pbkdf2` against a known vector with a small iteration count; `timingSafeEqual` true for equal and false for unequal and for unequal lengths without throwing; `randomToken(n)` has the right length and alphabet (base64url, no padding); `base64Chunked` round-trips every length 0 to 70 000 in steps and matches `btoa` on small inputs; `b64urlDecode` inverts `b64urlEncode`. Refs: US-21.5, US-31.2, US-04.3, design 7.
 - [ ] **W25** `test/worker/hash.property.test.ts` (test, property, pure). P: `hmac` is deterministic; different salts give different digests; the digest never equals the input string or its bytes; `sha256` of equal inputs is equal. Refs: US-31.7.
 - [ ] **W26** `src/worker/crypto.ts` (impl). Web Crypto only: `sha256`, `hmac`, `pbkdf2`, `timingSafeEqual`, `randomToken`, `b64urlEncode`, `b64urlDecode`, `base64Chunked`. Makes W24 and W25 green.
