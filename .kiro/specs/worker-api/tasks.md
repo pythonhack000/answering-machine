@@ -86,7 +86,7 @@ The Worker must not keep copies of core rules. These five core items do not exis
 - [x] **W32** `test/worker/neurons.test.ts` (test, pure). `whisperNeurons(60 000)` is about 46.63 times the margin; zero ms gives 0; `llamaNeurons` is monotonic in input and output size and uses `ceil(chars / 3)`; a typical screening turn is between 15 and 40, a classifier between 35 and 80, a 10 minute Haunt (40 turns) is under 1 500; constants carry a dated source comment (grep the file). Refs: US-07.5, design 3 table, O-11.
 - [x] **W33** `src/worker/neurons.ts` (impl). `whisperNeurons`, `llamaNeurons`, constants with source and date comments. Makes W32 green.
 - [x] **W34** `test/worker/helpers/fake-ai.ts` (helper). `FakeAi` of design 11.2: `script.transcribe(...)`, `script.chat(...)`, `script.whenAsked(kind, answer)`, `calls`, `neurons`; prompt kind detected from the first line of the system message; unscripted calls fail the test with a clear message. Exercised by W86 onward. Refs: US-04.10.
-- [ ] **W35** `test/worker/helpers/fake-clock.ts` (helper). `{ now(), advance(ms), set(ms) }`. Exercised by every clock-dependent test.
+- [x] **W35** `test/worker/helpers/fake-clock.ts` (helper). `{ now(), advance(ms), set(ms) }`. Exercised by every clock-dependent test.
 - **Gate 5:** vitest green.
 
 ## Phase 6: environment, HTTP plumbing, validation
