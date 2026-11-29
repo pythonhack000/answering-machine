@@ -83,7 +83,7 @@ Deviations from `design.md`, all small and made to keep one file per task:
 ## Phase 4: the pure model
 
 - [x] **P38** `src/call/model/types.ts` (impl, types only). `Support`, `ShownLine`, `EndScreen`, `Failure`, `RequestKind`, `InFlight`, `Live`, `HangupTail`, `Stage`, `Model`, `CallerEvent`, `Input`, `Cmd` (design 5.1, 5.2, 4.3). Plain data only. Exercised by `tsc`.
-- [ ] **P39** `test/call/helpers/arbitraries.ts` (helper). `arbAction` (including unknown tags and unknown template keys), `arbResponse`, `arbSpeak`, `arbRaw` (HTTP and network outcomes), `arbInput` (weighted over every `Input` tag), `arbInputSequence`. Used by P50, P65, P67.
+- [x] **P39** `test/call/helpers/arbitraries.ts` (helper). `arbAction` (including unknown tags and unknown template keys), `arbResponse`, `arbSpeak`, `arbRaw` (HTTP and network outcomes), `arbInput` (weighted over every `Input` tag), `arbInputSequence`. Used by P50, P65, P67.
 - [ ] **P40** `test/call/helpers/model-fixtures.ts` (helper). `liveModel(overrides)`, `introModel(overrides)`, `speakResp`, `listenResp`, `readbackResp`, `endedResp` builders, `cmdTags(cmds)`. Used by every model test.
 - [ ] **P41** `test/call/helpers/run.ts` (helper). `runInputs(reduceFn, initial, inputs)` returns a `Trace` of `(model, input, model', cmds)`. The reducer is a parameter so the helper does not import `reduce.ts`.
 - [ ] **P42** `test/call/helpers/invariants.ts` (helper). `checkTrace(trace)` asserts the invariants that one trace can show: at most one request in flight (a tick may overlap only a queued turn), no `api_*` after the drained ended response except the one hangup tail, every `api_*` carries the latest `seq`, `release_mic` once per end path, no `show_line` while `lineActive`. Used by P65 and P67.
