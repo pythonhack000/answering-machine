@@ -26,14 +26,14 @@ Deviations from `design.md`, all small and made to keep one file per task:
 
 ## Phase 0: scaffold
 
-- [ ] **T01** `package.json` (config). `"type": "module"`, `private`, licence MIT. Dev dependencies: `typescript`, `vitest`, `fast-check`. No runtime dependencies. Scripts: `test` = `vitest run`, `test:watch`, `typecheck` = `tsc --noEmit`, `lint:core` = a `grep -rnE "Date\.now|Math\.random|fetch\(|console\.|document\." src/core` that fails when it finds a match, `check` = typecheck, lint:core, then `FC_RUNS=1000 vitest run`. Refs: `tech.md` (Kiro hooks, conventions), design 8.6. After this task run `npm install` (creates the lock file; it is not a task file).
-- [ ] **T02** `tsconfig.json` (config). `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noEmit`, target ES2022, module ESNext, `moduleResolution` Bundler, `types: []`. Include `src/core/**/*` and `test/core/**/*`. `vitest.config.ts` stays outside the include list. Refs: `tech.md` Stack.
-- [ ] **T03** `vitest.config.ts` (config). `include: ['test/**/*.test.ts']`, `environment: 'node'`, `passWithNoTests: true`, and `define: { __FC_RUNS__: Number(process.env.FC_RUNS ?? 300) }`. Refs: design 8.1.
+- [x] **T01** `package.json` (config). `"type": "module"`, `private`, licence MIT. Dev dependencies: `typescript`, `vitest`, `fast-check`. No runtime dependencies. Scripts: `test` = `vitest run`, `test:watch`, `typecheck` = `tsc --noEmit`, `lint:core` = a `grep -rnE "Date\.now|Math\.random|fetch\(|console\.|document\." src/core` that fails when it finds a match, `check` = typecheck, lint:core, then `FC_RUNS=1000 vitest run`. Refs: `tech.md` (Kiro hooks, conventions), design 8.6. After this task run `npm install` (creates the lock file; it is not a task file).
+- [x] **T02** `tsconfig.json` (config). `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noEmit`, target ES2022, module ESNext, `moduleResolution` Bundler, `types: []`. Include `src/core/**/*` and `test/core/**/*`. `vitest.config.ts` stays outside the include list. Refs: `tech.md` Stack.
+- [x] **T03** `vitest.config.ts` (config). `include: ['test/**/*.test.ts']`, `environment: 'node'`, `passWithNoTests: true`, and `define: { __FC_RUNS__: Number(process.env.FC_RUNS ?? 300) }`. Refs: design 8.1.
 - **Gate 0:** `npx vitest run` exits 0 with no tests.
 
 ## Phase 1: shared types and constants
 
-- [ ] **T04** `src/core/types.ts` (impl, types only). `Lang`, `Result`, branded `E164`, `CallerRule`, `TemplateKey`, `FallbackKey`, `StallIndex`. Refs: design 3, US-06. Exercised by `tsc`. `npm run typecheck` is green from here.
+- [x] **T04** `src/core/types.ts` (impl, types only). `Lang`, `Result`, branded `E164`, `CallerRule`, `TemplateKey`, `FallbackKey`, `StallIndex`. Refs: design 3, US-06. Exercised by `tsc`. `npm run typecheck` is green from here.
 - [ ] **T05** `src/core/assert-never.ts` (impl, one line). `assertNever(x: never): never`, the only allowed `throw`. Exercised by the exhaustive switches in the machine group.
 - [ ] **T06** `test/core/limits.test.ts` (test). `DEFAULT_LIMITS` has `questionCap` 4, `audioCapMs` 60 000, `readbackRetries` 1, `hauntCapMs` 600 000, `hauntConfidence` 0.85, `hauntDropExtraQuestions` 0, word limits 25 and 20, `stallCount` 12, `longDigitRun` 6. The object is frozen. Refs: US-08, US-12, design 3, D1, D2.
 - [ ] **T07** `src/core/limits.ts` (impl). `Limits` interface, `DEFAULT_LIMITS`, field bounds for parsed strings (reason 200, summary 400, callerName 60, turn text 300, brief transcript 8 000). Makes T06 green.
