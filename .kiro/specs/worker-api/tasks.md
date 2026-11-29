@@ -105,9 +105,9 @@ The Worker must not keep copies of core rules. These five core items do not exis
 - [x] **W43** `src/worker/budget.ts` (impl). `BUDGET_LOW`, `BUDGET_SPENT`, `BudgetState`, `budgetState`, `utcDay`, `secondsToUtcMidnight`, `HAUNT_MAX_MODEL_TURNS`. Makes W41 and W42 green.
 - [x] **W44** `test/worker/usage.test.ts` (test, d1). `addNeurons` creates the day row then adds with one atomic `UPDATE`; two concurrent adds via `Promise.all` sum exactly; `markQuotaHit` sets the flag; `readBudget(day)` returns `{ neurons, quotaHit, state }` and `ok` for a missing day; a new UTC day starts at 0. Refs: US-07.1, 07.4.
 - [x] **W45** `src/worker/db/usage.ts` (impl). `addNeurons`, `markQuotaHit`, `readBudget`. Makes W44 green.
-- [ ] **W46** `test/worker/window.property.test.ts` (test, property, pure). `windowStart(now, w)` is a multiple of `w`, is `<= now`, and `now - result < w`. Refs: US-06.7.
-- [ ] **W47** `test/worker/rate-limit.test.ts` (test, d1). `LIMITS` equals the table of US-06.3; `hit` counts 1 then 2; the call after the limit is not allowed and carries `retryAfterSec` equal to the seconds left in the window; separate buckets and keys do not share counts; a new window starts at 1; two concurrent hits give counts 1 and 2 (atomic upsert); a missing `CF-Connecting-IP` maps to one fixed key, not a bypass; the stored `key_hash` is not the IP and not its SHA-256; a D1 failure surfaces as an error the caller maps to 503 or 500. Refs: US-06.1 to 06.9, D8.
-- [ ] **W48** `src/worker/rate-limit.ts` (impl). `LIMITS`, `windowStart`, `ipKey`, `hit`. Makes W46 and W47 green.
+- [x] **W46** `test/worker/window.property.test.ts` (test, property, pure). `windowStart(now, w)` is a multiple of `w`, is `<= now`, and `now - result < w`. Refs: US-06.7.
+- [x] **W47** `test/worker/rate-limit.test.ts` (test, d1). `LIMITS` equals the table of US-06.3; `hit` counts 1 then 2; the call after the limit is not allowed and carries `retryAfterSec` equal to the seconds left in the window; separate buckets and keys do not share counts; a new window starts at 1; two concurrent hits give counts 1 and 2 (atomic upsert); a missing `CF-Connecting-IP` maps to one fixed key, not a bypass; the stored `key_hash` is not the IP and not its SHA-256; a D1 failure surfaces as an error the caller maps to 503 or 500. Refs: US-06.1 to 06.9, D8.
+- [x] **W48** `src/worker/rate-limit.ts` (impl). `LIMITS`, `windowStart`, `ipKey`, `hit`. Makes W46 and W47 green.
 - **Gate 7:** vitest green.
 
 ## Phase 8: row validators, rules, cursor
