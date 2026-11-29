@@ -117,8 +117,8 @@ The Worker must not keep copies of core rules. These five core items do not exis
 - [x] **W51** `test/worker/rules.test.ts` (test, pure). `resolveRule`: no caller gives the default rule; `not_now` with `snoozeUntilMs` in the future stays `not_now`; at and after the end it gives the default; `not_now` with null snooze (until cleared) stays; `ignore` and `never` stay. `inQuietHours`: simple range, range crossing midnight, boundaries (start inclusive, end exclusive), equal start and end is off, a DST change day in a real IANA zone, disabled flag. `nextLocalMidnight` in `Asia/Dushanbe` and `Europe/London`. Refs: US-10.1, 10.3, US-25.2.
 - [x] **W52** `test/worker/rules.property.test.ts` (test, property, pure). A snooze never applies at or after its end; `ignore` and `never` never resolve to `answer`; for any start, end and instant, a midnight-crossing range and its swapped complement partition the day; equal start and end is off; `nextLocalMidnight` is greater than `now` and at most 25 h ahead. Refs: US-10.1, 10.3.
 - [x] **W53** `src/worker/rules.ts` (impl). `resolveRule`, `inQuietHours`, `nextLocalMidnight`, using `Intl.DateTimeFormat`. Makes W51 and W52 green.
-- [ ] **W54** `test/worker/cursor.test.ts` (test, pure). `encodeCursor(createdAt, id)` round-trips; `decodeCursor` rejects malformed, non-base64, wrong separators, a negative time and a bad id shape. Refs: US-22.2, design 4.2.
-- [ ] **W55** `src/worker/db/cursor.ts` (impl). Makes W54 green.
+- [x] **W54** `test/worker/cursor.test.ts` (test, pure). `encodeCursor(createdAt, id)` round-trips; `decodeCursor` rejects malformed, non-base64, wrong separators, a negative time and a bad id shape. Refs: US-22.2, design 4.2.
+- [x] **W55** `src/worker/db/cursor.ts` (impl). Makes W54 green.
 - **Gate 8:** vitest green.
 
 ## Phase 9: D1 access and sessions
