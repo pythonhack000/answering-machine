@@ -438,7 +438,9 @@ describe('owner tracks detail leaks nothing (US-22.8)', () => {
       }),
       { numRuns: RUNS },
     );
-  });
+    // Each run resets D1, seeds up to 10 rows and reads each back, so the default 5 s is too short.
+    // The budget scales with RUNS so FC_RUNS=1000 in `npm run check` also fits.
+  }, Math.max(30_000, RUNS * 100));
 });
 
 describe('owner tracks delete properties (US-24.5)', () => {
