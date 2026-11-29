@@ -81,8 +81,8 @@ Deviations from `design.md`, all small and made to keep one file per task:
 - [x] **T37** `src/core/text/haunt-filter.ts` (impl). `filterHauntOutput`, using the tokeniser tables for spelled digits. Makes T35 and T36 green.
 - [x] **T38** `test/core/lang-script.test.ts` (test). Cyrillic text passes for `ru` and `tg` and fails for `en`; Latin text passes for `en`; digits, punctuation and quoted phrases are ignored; `ru` and `tg` are not distinguished. Refs: US-13.19.
 - [x] **T39** `src/core/text/lang-script.ts` (impl). `looksLikeLang`, with a comment stating that it is a script test and not a language detector. Makes T38 green.
-- [ ] **T40** `test/core/confirm.test.ts` (test). `parseYesNo` returns `yes` for "yes", "да", and the Tajik yes word, `no` for "no", "нет", and the Tajik no word, `unclear` for anything else, including a sentence that holds both. Refs: D12, US-09.5, 09.6.
-- [ ] **T41** `src/core/text/confirm.ts` (impl). `parseYesNo` using `PHRASES` and `matchesAny`. Makes T40 green.
+- [x] **T40** `test/core/confirm.test.ts` (test). `parseYesNo` returns `yes` for "yes", "да", and the Tajik yes word, `no` for "no", "нет", and the Tajik no word, `unclear` for anything else, including a sentence that holds both. Refs: D12, US-09.5, 09.6.
+- [x] **T41** `src/core/text/confirm.ts` (impl). `parseYesNo` using `PHRASES` and `matchesAny`. Makes T40 green.
 - **Gate 4:** vitest green.
 
 ## Phase 5: classifier and turn parsers
