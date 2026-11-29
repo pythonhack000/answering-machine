@@ -1,0 +1,35 @@
+name = "answering-machine"
+main = "src/worker/index.ts"
+compatibility_date = "2025-09-01"   # fixed date, bump on purpose after `npm run check`
+workers_dev = true                   # https://answering-machine.pythonhack000.workers.dev
+
+[assets]
+directory = "./dist"                 # vite build output: call page, deck, fonts, _headers
+binding = "ASSETS"                   # the Worker fetches the deck HTML through it
+run_worker_first = ["/api/*", "/d/*"]  # everything else is served from assets without running the Worker
+# not_found_handling stays at its default ("none"): an unknown path is a plain 404, never an HTML page
+
+[ai]
+binding = "AI"                       # Workers AI. No API key.
+
+[[d1_databases]]
+binding = "DB"
+database_name = "answering-machine"
+database_id = "REPLACE_WITH_DATABASE_ID"   # placeholder in the repo, see README (O-9)
+migrations_dir = "migrations"
+
+[triggers]
+crons = [
+  "*/5 * * * *",   # abandoned-call sweep (US-18)
+  "0 3 * * *",     # retention and housekeeping (US-30)
+]
+
+[observability]
+enabled = false    # our own log lines are event names and counts only; nothing else is collected
+
+# Secrets are NOT in this file. Set once per install:
+#   wrangler secret put IP_SALT        (32 random bytes, base64)
+#   wrangler secret put DEVICE_SALT
+#   wrangler secret put PHONE_SALT
+#   wrangler secret put SETUP_TOKEN    (used once by POST /api/owner/setup)
+# Local development: the same names in .dev.vars (gitignored).
