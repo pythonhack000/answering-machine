@@ -117,7 +117,7 @@ Handler signature for all handler files: `(state, event, ctx) => { state: CallSt
 - [x] **T63** `test/core/helpers/machine-fixtures.ts` (helper). `defaultCtx(overrides)` with the test `NumberConfig` for `+992`, `stateAt(tag, dataOverrides)` builders, `ev` shortcuts for events, `keysOf(effects)`.
 - [x] **T64** `test/core/helpers/run.ts` (helper). `runEvents(stepFn, initial, events, ctxFor)` returns `Trace`. `ctxFor(i)` gives `nowMs` that never decreases. The step function is a parameter.
 - [x] **T65** `test/core/helpers/invariants.ts` (helper). `checkTrace(trace)` asserts the invariants of P-M1 to P-M20 and P-H1 to P-H8 that can be checked from one trace (design 8.3). Used by every machine test.
-- [ ] **T66** `test/core/helpers/machine-arbitraries.ts` (helper). `arbTranscript`, `arbModelTurn`, `arbCtx`, `arbCallEvent`, `arbGuidedRun` with the named prefixes of design 8.2 (happy path, silence twice, refused number, double `confirm_no`, early typed digits, scam then Haunt, Haunt then "I am a real buyer").
+- [x] **T66** `test/core/helpers/machine-arbitraries.ts` (helper). `arbTranscript`, `arbModelTurn`, `arbCtx`, `arbCallEvent`, `arbGuidedRun` with the named prefixes of design 8.2 (happy path, silence twice, refused number, double `confirm_no`, early typed digits, scam then Haunt, Haunt then "I am a real buyer").
 
 ### 6a Fallback and stall picking
 
