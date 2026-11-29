@@ -135,8 +135,8 @@ The Worker must not keep copies of core rules. These five core items do not exis
 - [x] **W65** `src/worker/db/calls-query.ts` (impl). Makes W64 green.
 - [x] **W66** `test/worker/tracks.test.ts` (test, pure). Row to `TrackSummary` and `TrackDetail`: `brief` null while live or classifying; `Omit<Brief,'transcript'>` in the summary; `caller` only from the owner-given name, never `brief.callerName`; `live.hauntMs` uses `hauntElapsedMs(startedAt, serverNowMs)` and is capped at 600 000; `pendingOwnerCommand`; machine lines stay `SpeakSpec`; a bad row degrades to UNCLASSIFIED. Refs: US-22.3 to 22.6, US-23.1, US-28.2.
 - [x] **W67** `src/worker/db/tracks.ts` (impl). `toSummary`, `toDetail`. Makes W66 green.
-- [ ] **W68** `test/worker/db-clip.test.ts` (test, d1). `putClip` replaces the single row; `getClip`; `deleteClip`; `hasClip`; the size is stored as given. Refs: US-20.2, 20.4, 20.5.
-- [ ] **W69** `src/worker/db/clip.ts` (impl). The only module that writes audio bytes (O-1). Makes W68 green.
+- [x] **W68** `test/worker/db-clip.test.ts` (test, d1). `putClip` replaces the single row; `getClip`; `deleteClip`; `hasClip`; the size is stored as given. Refs: US-20.2, 20.4, 20.5.
+- [x] **W69** `src/worker/db/clip.ts` (impl). The only module that writes audio bytes (O-1). Makes W68 green.
 - [ ] **W70** `test/worker/session.test.ts` (test, d1). `createSession` stores only the SHA-256 and returns a cookie string with `__Host-session`, `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/`, `Max-Age=43200`; `verifySession(cookieHeader, now)` accepts a valid token, rejects expired, unknown and malformed; `deleteSession`; `deleteOtherSessions` keeps one; `clearCookie`. Refs: US-21.8, 21.9, 21.10.
 - [ ] **W71** `src/worker/session.ts` (impl). `SESSION_TTL_MS`. Makes W70 green.
 - **Gate 9:** vitest green.
