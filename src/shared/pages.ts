@@ -2,16 +2,16 @@
 // and nothing else (tech.md). No other file branches on the page id.
 // The Worker and the call page import this same file.
 
-// TODO: once src/shared/i18n/keys.ts lands (call-page P06), type these fields as `I18nKey`.
-// Plain strings keep this file free of a dependency on a module that does not exist yet.
+import type { I18nKey } from './i18n/keys';
+
 // A type alias, not an interface: aliases are implicitly indexable, so tests can view an
 // entry as Record<string, unknown> without a double cast.
 export type PageConfig = {
-  readonly tapeLabelKey: string;
-  readonly titleKey: string;
-  readonly subKey: string;
-  readonly greetingKey: string; // text used when a speak action is template 'greeting'
-  readonly endedSubKey: string;
+  readonly tapeLabelKey: I18nKey;
+  readonly titleKey: I18nKey;
+  readonly subKey: I18nKey;
+  readonly greetingKey: I18nKey; // text used when a speak action is template 'greeting'
+  readonly endedSubKey: I18nKey;
   readonly greetingClip: boolean; // the Tajik clip may replace the greeting on this page
 };
 
@@ -48,4 +48,9 @@ export function resolvePage(input: unknown): PageId {
     return input as PageId;
   }
   return 'default';
+}
+
+// Reads `from` once from a location search string. Unknown or missing gives `default`.
+export function pageFromSearch(search: string): PageId {
+  return resolvePage(new URLSearchParams(search).get('from'));
 }
