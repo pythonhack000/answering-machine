@@ -1,0 +1,301 @@
+// Phrase lists matched in code against caller transcripts and model questions
+// (voice.md, design D5, D12). Data only.
+//
+// Every entry is already in matching form: lower-case, letters and single spaces
+// only, no apostrophes or other punctuation, and "е" where Russian text would use
+// "ё". `normaliseForMatch` (match-phrase.ts) turns a transcript into the same form,
+// so contractions appear as Whisper writes them once punctuation is removed
+// ("im", "isnt"). Matching is whole-word, so keep phrases to whole words.
+//
+// TODO(native review): every Russian and Tajik list below was written without a
+// native speaker. Listed in the README (T86) before submission.
+
+import type { Lang } from '../types';
+
+export interface PhraseLists {
+  // "I am a real person" style claims. In Haunt these drop the call back to screening.
+  readonly real: readonly string[];
+  // Caller sounds like a real person in trouble. In Haunt these drop back too.
+  readonly distress: readonly string[];
+  // Caller says it is an emergency. The machine speaks the emergency line once.
+  readonly emergency: readonly string[];
+  // Caller does not want to leave a number.
+  readonly refusal: readonly string[];
+  // Spoken yes and no for the read-back confirmation.
+  readonly yes: readonly string[];
+  readonly no: readonly string[];
+  // Words the machine must never put in its own question (never reveal the verdict).
+  readonly verdict: readonly string[];
+  // Phrases that promise something on the owner's behalf (never promise).
+  readonly promise: readonly string[];
+}
+
+export const PHRASES: Readonly<Record<Lang, PhraseLists>> = {
+  en: {
+    real: [
+      'i am a real buyer',
+      'im a real buyer',
+      'i am a real person',
+      'im a real person',
+      'i am a real customer',
+      'im a real customer',
+      'i am real',
+      'im real',
+      'this is not a scam',
+      'this isnt a scam',
+      'it is not a scam',
+      'it isnt a scam',
+      'i am not a scammer',
+      'im not a scammer',
+      'i am a human',
+      'i am a human being',
+    ],
+    distress: [
+      'help me',
+      'please help',
+      'i need help',
+      'i am scared',
+      'im scared',
+      'i am afraid',
+      'im afraid',
+      'i am in trouble',
+      'im in trouble',
+      'my mother',
+      'my father',
+      'my son',
+      'my daughter',
+      'my brother',
+      'my sister',
+      'my wife',
+      'my husband',
+      'my family',
+    ],
+    emergency: [
+      'emergency',
+      'it is an emergency',
+      'this is an emergency',
+      'call an ambulance',
+      'ambulance',
+      'heart attack',
+      'someone is hurt',
+      'someone is in danger',
+      'i am in danger',
+      'im in danger',
+    ],
+    refusal: [
+      'no number',
+      'i do not want to leave a number',
+      'i dont want to leave a number',
+      'i do not want to give my number',
+      'i dont want to give my number',
+      'i will not give my number',
+      'i wont give my number',
+      'i will not leave a number',
+      'i wont leave a number',
+      'no thanks',
+      'i prefer not to say',
+    ],
+    yes: ['yes', 'yeah', 'yep', 'yup', 'correct', 'right', 'that is right', 'thats right', 'that is correct', 'thats correct'],
+    no: ['no', 'nope', 'wrong', 'incorrect', 'not right', 'that is wrong', 'thats wrong', 'not correct'],
+    verdict: [
+      'scam',
+      'scammer',
+      'fraud',
+      'fraudster',
+      'fraudulent',
+      'spam',
+      'spammer',
+      'fake',
+      'sales call',
+      'salesman',
+      'telemarketer',
+      'blocked',
+      'snoozed',
+      'ignored',
+      'blacklisted',
+      'classified',
+    ],
+    promise: [
+      'will call you back',
+      'will call you',
+      'will phone you',
+      'will ring you',
+      'he will call',
+      'she will call',
+      'they will call',
+      'the owner will call',
+      'he agrees',
+      'she agrees',
+      'the owner agrees',
+      'it is still available',
+      'it is available',
+      'i promise',
+      'i guarantee',
+      'you can come',
+    ],
+  },
+
+  // TODO(native review): Russian lists.
+  ru: {
+    real: [
+      'я реальный покупатель',
+      'я настоящий покупатель',
+      'я реальный человек',
+      'я настоящий человек',
+      'я реальный клиент',
+      'я настоящий клиент',
+      'это не обман',
+      'это не развод',
+      'это не мошенничество',
+      'я не мошенник',
+      'я живой человек',
+      'я человек',
+    ],
+    distress: [
+      'помогите',
+      'помогите мне',
+      'мне нужна помощь',
+      'мне страшно',
+      'я боюсь',
+      'я в беде',
+      'моя мама',
+      'мой папа',
+      'мой сын',
+      'моя дочь',
+      'мой брат',
+      'моя сестра',
+      'моя жена',
+      'мой муж',
+      'моя семья',
+    ],
+    emergency: [
+      'это экстренная ситуация',
+      'экстренный случай',
+      'чрезвычайная ситуация',
+      'скорая помощь',
+      'вызовите скорую',
+      'нужна скорая',
+      'человеку плохо',
+      'несчастный случай',
+      'я в опасности',
+      'кто то в опасности',
+      'пожар',
+    ],
+    refusal: [
+      'без номера',
+      'не оставлю номер',
+      'не хочу оставлять номер',
+      'не хочу давать номер',
+      'не дам номер',
+      'не буду оставлять номер',
+      'не буду называть номер',
+      'не хочу говорить',
+    ],
+    yes: ['да', 'ага', 'угу', 'верно', 'правильно', 'точно', 'все верно', 'все правильно', 'именно'],
+    no: ['нет', 'неверно', 'неправильно', 'не так', 'не верно', 'не правильно', 'ошибка'],
+    verdict: [
+      'мошенник',
+      'мошенники',
+      'мошенничество',
+      'обман',
+      'обманщик',
+      'развод',
+      'спам',
+      'фейк',
+      'телемаркетинг',
+      'заблокирован',
+      'заблокировано',
+      'игнорируется',
+      'в черном списке',
+      'классифицирован',
+    ],
+    promise: [
+      'он перезвонит',
+      'она перезвонит',
+      'они перезвонят',
+      'владелец перезвонит',
+      'вам перезвонят',
+      'вам позвонят',
+      'он согласен',
+      'она согласна',
+      'владелец согласен',
+      'еще доступно',
+      'все еще доступно',
+      'обещаю',
+      'гарантирую',
+      'можете приезжать',
+    ],
+  },
+
+  // TODO(native review): Tajik lists. Callers often mix Tajik and Russian, so the
+  // Russian lists are also checked by the machine for Tajik calls (design 5.6).
+  tg: {
+    real: [
+      'ман харидори воқеӣ ҳастам',
+      'ман харидори воқейӣ ҳастам',
+      'ман одами воқеӣ ҳастам',
+      'ман одами ҳақиқӣ ҳастам',
+      'ман мизоҷи воқеӣ ҳастам',
+      'ин фиреб нест',
+      'ман фиребгар нестам',
+      'ман инсон ҳастам',
+    ],
+    distress: [
+      'кӯмак кунед',
+      'ба ман кӯмак кунед',
+      'ба ман кӯмак лозим аст',
+      'ман метарсам',
+      'ман тарсидаам',
+      'ман дар мушкилӣ ҳастам',
+      'модарам',
+      'падарам',
+      'писарам',
+      'духтарам',
+      'бародарам',
+      'хоҳарам',
+      'оилаам',
+    ],
+    emergency: [
+      'ҳолати фавқулодда',
+      'ин ҳолати фавқулодда аст',
+      'ёрии таъҷилӣ',
+      'ёрдами таъҷилӣ',
+      'амбулатория лозим аст',
+      'дар хатар аст',
+      'ман дар хатар ҳастам',
+      'садама шуд',
+      'оташ',
+    ],
+    refusal: [
+      'рақам намегузорам',
+      'рақам намедиҳам',
+      'намехоҳам рақам гузорам',
+      'намехоҳам рақам диҳам',
+      'бе рақам',
+      'рақам нест',
+    ],
+    yes: ['ҳа', 'бале', 'дуруст', 'рост', 'ҳамин тавр', 'тамоман дуруст'],
+    no: ['не', 'нест', 'нодуруст', 'хато', 'дуруст нест'],
+    verdict: [
+      'фиребгар',
+      'фиреб',
+      'қаллоб',
+      'спам',
+      'масдуд',
+      'масдуд шудааст',
+      'нодуруст шумурда шуд',
+    ],
+    promise: [
+      'ӯ занг мезанад',
+      'онҳо занг мезананд',
+      'соҳиб занг мезанад',
+      'ба шумо занг мезананд',
+      'ӯ розӣ аст',
+      'соҳиб розӣ аст',
+      'ҳанӯз ҳаст',
+      'ваъда медиҳам',
+      'кафолат медиҳам',
+      'шумо омада метавонед',
+    ],
+  },
+};

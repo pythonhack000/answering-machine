@@ -44,8 +44,8 @@ Deviations from `design.md`, all small and made to keep one file per task:
 
 - [x] **T09** `test/core/sanitise.test.ts` (test). `stripControl` removes C0 and C1 controls but keeps normal text; `bound` cuts at a word boundary and never exceeds the max; `scrubDigitRuns` replaces runs of the minimum length or longer with `[number]` and leaves shorter runs alone. Refs: US-13.12, US-08.11, `privacy.md` section 3 (scrubbing).
 - [x] **T10** `src/core/text/sanitise.ts` (impl). `stripControl`, `bound`, `scrubDigitRuns`. Makes T09 green.
-- [ ] **T11** `test/core/phrases.test.ts` (test). For each of `en`, `ru`, `tg`: lists `real`, `distress`, `emergency`, `refusal`, `yes`, `no`, `verdict`, `promise` exist and are non-empty. `real` contains every phrase named in `voice.md` (English, Russian, Tajik). Lists are lower-case with no punctuation. Refs: US-12.12, US-12.13, US-09.12, US-11.3, US-08.12.
-- [ ] **T12** `src/core/text/phrases.ts` (impl, data). `PHRASES` per `Lang`. Tajik and Russian entries carry `TODO(native review)`. Makes T11 green.
+- [x] **T11** `test/core/phrases.test.ts` (test). For each of `en`, `ru`, `tg`: lists `real`, `distress`, `emergency`, `refusal`, `yes`, `no`, `verdict`, `promise` exist and are non-empty. `real` contains every phrase named in `voice.md` (English, Russian, Tajik). Lists are lower-case with no punctuation. Refs: US-12.12, US-12.13, US-09.12, US-11.3, US-08.12.
+- [x] **T12** `src/core/text/phrases.ts` (impl, data). `PHRASES` per `Lang`. Tajik and Russian entries carry `TODO(native review)`. Makes T11 green.
 - [ ] **T13** `test/core/match-phrase.test.ts` (test). `normaliseForMatch` lower-cases, removes punctuation, folds `ё` to `е`, collapses spaces. `matchesAny` matches a phrase inside a longer sentence, ignores case and punctuation, and does not match a partial word. Refs: US-12.12.
 - [ ] **T14** `src/core/text/match-phrase.ts` (impl). `normaliseForMatch`, `matchesAny(text, phrases)`. Makes T13 green.
 - **Gate 2:** vitest green.
