@@ -100,9 +100,9 @@ The Worker must not keep copies of core rules. These five core items do not exis
 
 ## Phase 7: budget and rate limits
 
-- [ ] **W41** `test/worker/budget.test.ts` (test, pure). `budgetState` at 0, 7 999, 8 000, 9 499, 9 500 and with `quotaHit`; `utcDay` at midnight boundaries; `secondsToUtcMidnight` at 00:00:00, 23:59:59 and mid-day. Refs: US-07.2, 07.3, 07.10.
-- [ ] **W42** `test/worker/budget.property.test.ts` (test, property, pure). `budgetState` is monotonic in the estimate (`ok <= low <= spent`); `quotaHit` always gives `spent`; `secondsToUtcMidnight` is in `(0, 86 400]`. Refs: US-07.3.
-- [ ] **W43** `src/worker/budget.ts` (impl). `BUDGET_LOW`, `BUDGET_SPENT`, `BudgetState`, `budgetState`, `utcDay`, `secondsToUtcMidnight`, `HAUNT_MAX_MODEL_TURNS`. Makes W41 and W42 green.
+- [x] **W41** `test/worker/budget.test.ts` (test, pure). `budgetState` at 0, 7 999, 8 000, 9 499, 9 500 and with `quotaHit`; `utcDay` at midnight boundaries; `secondsToUtcMidnight` at 00:00:00, 23:59:59 and mid-day. Refs: US-07.2, 07.3, 07.10.
+- [x] **W42** `test/worker/budget.property.test.ts` (test, property, pure). `budgetState` is monotonic in the estimate (`ok <= low <= spent`); `quotaHit` always gives `spent`; `secondsToUtcMidnight` is in `(0, 86 400]`. Refs: US-07.3.
+- [x] **W43** `src/worker/budget.ts` (impl). `BUDGET_LOW`, `BUDGET_SPENT`, `BudgetState`, `budgetState`, `utcDay`, `secondsToUtcMidnight`, `HAUNT_MAX_MODEL_TURNS`. Makes W41 and W42 green.
 - [ ] **W44** `test/worker/usage.test.ts` (test, d1). `addNeurons` creates the day row then adds with one atomic `UPDATE`; two concurrent adds via `Promise.all` sum exactly; `markQuotaHit` sets the flag; `readBudget(day)` returns `{ neurons, quotaHit, state }` and `ok` for a missing day; a new UTC day starts at 0. Refs: US-07.1, 07.4.
 - [ ] **W45** `src/worker/db/usage.ts` (impl). `addNeurons`, `markQuotaHit`, `readBudget`. Makes W44 green.
 - [ ] **W46** `test/worker/window.property.test.ts` (test, property, pure). `windowStart(now, w)` is a multiple of `w`, is `<= now`, and `now - result < w`. Refs: US-06.7.
