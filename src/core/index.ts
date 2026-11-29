@@ -15,7 +15,10 @@ export { parseClassifierOutput } from './classifier/parse';
 export { serialiseClassification } from './classifier/serialise';
 export { parseScreeningTurn, parseHauntTurn } from './turn/parse-turn';
 export { buildBrief } from './classifier/brief';
-export { DEFAULT_LIMITS } from './limits';
+export { DEFAULT_LIMITS, FIELD_BOUNDS } from './limits';
+export { stripControl, bound, scrubDigitRuns } from './text/sanitise';
+export { scrubSpokenDigits } from './text/scrub-spoken';
+export { isCallState } from './machine/is-call-state';
 
 // Types
 export type {
@@ -27,7 +30,7 @@ export type {
   FallbackKey,
   StallIndex,
 } from './types';
-export type { Limits } from './limits';
+export type { Limits, FieldBounds } from './limits';
 export type { NumberConfig, CountryConfig } from './phone/normalise';
 export type { NumberSource } from './phone/choose-number';
 export type { Readback } from './phone/readback';

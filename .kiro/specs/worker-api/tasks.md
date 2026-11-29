@@ -48,7 +48,7 @@ The Worker must not keep copies of core rules. These five core items do not exis
 - [x] **W10** `src/core/text/scrub-spoken.ts` (impl). `scrubSpokenDigits`, built on the tokeniser tables in `phone/tokenise.ts`. Makes W09 green.
 - [x] **W11** `test/core/is-call-state.test.ts` (test, pure). `isCallState(x: unknown)` accepts every state produced by `initialState` and by a short guided run (use `machine-fixtures`), and rejects `null`, a string, an object with an unknown `tag`, a missing `data`, a negative counter, a non-array `flags`, and a state with extra wrong-typed fields. It survives a JSON round trip. Refs: US-15.6, design 13.1.
 - [x] **W12** `src/core/machine/is-call-state.ts` (impl). Structural check against the `CallState` union. Makes W11 green.
-- [ ] **W13** `src/core/index.ts` (edit). Add named exports `stripControl`, `bound`, `scrubDigitRuns`, `scrubSpokenDigits`, `FIELD_BOUNDS`, `isCallState`, and the prompt input types. No default export. Exercised by `tsc` and by every Worker module that imports them.
+- [x] **W13** `src/core/index.ts` (edit). Add named exports `stripControl`, `bound`, `scrubDigitRuns`, `scrubSpokenDigits`, `FIELD_BOUNDS`, `isCallState`, and the prompt input types. No default export. Exercised by `tsc` and by every Worker module that imports them.
 - **Gate 1:** core suite green, `npm run lint:core` finds nothing.
 
 ## Phase 2: shared types, page config and i18n
