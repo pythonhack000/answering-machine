@@ -109,8 +109,8 @@ Deviations from `design.md`, all small and made to keep one file per task:
 
 Handler signature for all handler files: `(state, event, ctx) => { state: CallState; effects: readonly Effect[] }`, narrowed to the tags the file owns.
 
-- [ ] **T58** `test/core/state.test.ts` (test). `initialState(lang, quietHours)` returns tag `idle` with zero counters, empty arrays, `null` numbers, all `said` flags false. The value survives `JSON.parse(JSON.stringify(x))` unchanged. Refs: US-06.2.
-- [ ] **T59** `src/core/machine/state.ts` (impl). `CallData`, `CallState`, `EndReason`, `FlagReason`, `initialState`. Makes T58 green.
+- [x] **T58** `test/core/state.test.ts` (test). `initialState(lang, quietHours)` returns tag `idle` with zero counters, empty arrays, `null` numbers, all `said` flags false. The value survives `JSON.parse(JSON.stringify(x))` unchanged. Refs: US-06.2.
+- [x] **T59** `src/core/machine/state.ts` (impl). `CallData`, `CallState`, `EndReason`, `FlagReason`, `initialState`. Makes T58 green.
 - [ ] **T60** `src/core/machine/effects.ts` (impl, types). `SpeakSpec`, `Effect`. Exercised by `tsc`.
 - [ ] **T61** `src/core/machine/events.ts` (impl, types). `CallEvent` (design 5.1, including `speech_done` and `model_turn` with `turn: null`). Exercised by `tsc`.
 - [ ] **T62** `src/core/machine/context.ts` (impl, types). `StepContext`, `HauntPolicy`. Exercised by `tsc`.
