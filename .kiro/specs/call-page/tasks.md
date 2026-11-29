@@ -82,7 +82,7 @@ Deviations from `design.md`, all small and made to keep one file per task:
 
 ## Phase 4: the pure model
 
-- [ ] **P38** `src/call/model/types.ts` (impl, types only). `Support`, `ShownLine`, `EndScreen`, `Failure`, `RequestKind`, `InFlight`, `Live`, `HangupTail`, `Stage`, `Model`, `CallerEvent`, `Input`, `Cmd` (design 5.1, 5.2, 4.3). Plain data only. Exercised by `tsc`.
+- [x] **P38** `src/call/model/types.ts` (impl, types only). `Support`, `ShownLine`, `EndScreen`, `Failure`, `RequestKind`, `InFlight`, `Live`, `HangupTail`, `Stage`, `Model`, `CallerEvent`, `Input`, `Cmd` (design 5.1, 5.2, 4.3). Plain data only. Exercised by `tsc`.
 - [ ] **P39** `test/call/helpers/arbitraries.ts` (helper). `arbAction` (including unknown tags and unknown template keys), `arbResponse`, `arbSpeak`, `arbRaw` (HTTP and network outcomes), `arbInput` (weighted over every `Input` tag), `arbInputSequence`. Used by P50, P65, P67.
 - [ ] **P40** `test/call/helpers/model-fixtures.ts` (helper). `liveModel(overrides)`, `introModel(overrides)`, `speakResp`, `listenResp`, `readbackResp`, `endedResp` builders, `cmdTags(cmds)`. Used by every model test.
 - [ ] **P41** `test/call/helpers/run.ts` (helper). `runInputs(reduceFn, initial, inputs)` returns a `Trace` of `(model, input, model', cmds)`. The reducer is a parameter so the helper does not import `reduce.ts`.
