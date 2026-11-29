@@ -102,7 +102,7 @@ Deviations from `design.md`, all small and made to keep one file per task:
 - [x] **T54** `test/core/parse-turn.test.ts` (test). Valid screening and Haunt turns; fences and stray text; unknown `intent` or `move` gives `bad_shape`; `assessment` may be `null`; text bounded and control characters stripped; non-boolean flags rejected. Refs: design 6.1, 6.2, `tech.md` (model answers untrusted).
 - [x] **T55** `test/core/parse-turn.property.test.ts` (test, property). Never throws; `ok` results are sound; unknown `intent` or `move` never gives `ok`. Refs: design 8.4 (turn parsers).
 - [x] **T56** `src/core/turn/parse-turn.ts` (impl). `parseScreeningTurn`, `parseHauntTurn`, reusing `extractFirstObject`. Makes T54 and T55 green.
-- [ ] **T57** `src/core/prompt-io.ts` (impl, types only). `DialogueLine`, `ScreeningTurnInput`, `HauntTurnInput`, `ClassifierInput`, `CheckMessageInput`. No owner data fields. Refs: design 6.1 to 6.5, `tech.md` (Haunt prompt has no owner data). Exercised by `tsc`.
+- [x] **T57** `src/core/prompt-io.ts` (impl, types only). `DialogueLine`, `ScreeningTurnInput`, `HauntTurnInput`, `ClassifierInput`, `CheckMessageInput`. No owner data fields. Refs: design 6.1 to 6.5, `tech.md` (Haunt prompt has no owner data). Exercised by `tsc`.
 - **Gate 5:** vitest green.
 
 ## Phase 6: state machine
