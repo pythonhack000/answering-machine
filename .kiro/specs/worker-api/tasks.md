@@ -137,8 +137,8 @@ The Worker must not keep copies of core rules. These five core items do not exis
 - [x] **W67** `src/worker/db/tracks.ts` (impl). `toSummary`, `toDetail`. Makes W66 green.
 - [x] **W68** `test/worker/db-clip.test.ts` (test, d1). `putClip` replaces the single row; `getClip`; `deleteClip`; `hasClip`; the size is stored as given. Refs: US-20.2, 20.4, 20.5.
 - [x] **W69** `src/worker/db/clip.ts` (impl). The only module that writes audio bytes (O-1). Makes W68 green.
-- [ ] **W70** `test/worker/session.test.ts` (test, d1). `createSession` stores only the SHA-256 and returns a cookie string with `__Host-session`, `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/`, `Max-Age=43200`; `verifySession(cookieHeader, now)` accepts a valid token, rejects expired, unknown and malformed; `deleteSession`; `deleteOtherSessions` keeps one; `clearCookie`. Refs: US-21.8, 21.9, 21.10.
-- [ ] **W71** `src/worker/session.ts` (impl). `SESSION_TTL_MS`. Makes W70 green.
+- [x] **W70** `test/worker/session.test.ts` (test, d1). `createSession` stores only the SHA-256 and returns a cookie string with `__Host-session`, `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/`, `Max-Age=43200`; `verifySession(cookieHeader, now)` accepts a valid token, rejects expired, unknown and malformed; `deleteSession`; `deleteOtherSessions` keeps one; `clearCookie`. Refs: US-21.8, 21.9, 21.10.
+- [x] **W71** `src/worker/session.ts` (impl). `SESSION_TTL_MS`. Makes W70 green.
 - **Gate 9:** vitest green.
 
 ## Phase 10: prompts and call helpers
