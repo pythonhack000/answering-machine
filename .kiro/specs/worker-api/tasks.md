@@ -203,8 +203,8 @@ Route tests call the handler with a `ParsedRequest` and fake `Deps` (deviation 7
 - [x] **W119** `src/worker/routes/owner-haunt.ts` (impl). Makes W118 green.
 - [x] **W120** `test/worker/owner-live.test.ts` (test, d1). Only `live` calls, at most `LIVE_MAX`; `hauntMs` computed from `haunt_started_at` and `serverNowMs`, capped at 600 000; `serverNowMs` present; nothing about it in any caller response. Refs: US-28.
 - [x] **W121** `src/worker/routes/owner-live.ts` (impl). Makes W120 green.
-- [ ] **W122** `test/worker/owner-check.test.ts` (test, d1, `FakeAi`). Handler level: session required, `check_message` limit applies before any AI call, JSON text and audio bodies both validated, returns `TrackDetail` with `status: 'done'`. Refs: US-19.
-- [ ] **W123** `src/worker/routes/owner-check.ts` (impl). Thin handler over `check-message.ts`. Makes W122 green.
+- [x] **W122** `test/worker/owner-check.test.ts` (test, d1, `FakeAi`). Handler level: session required, `check_message` limit applies before any AI call, JSON text and audio bodies both validated, returns `TrackDetail` with `status: 'done'`. Refs: US-19.
+- [x] **W123** `src/worker/routes/owner-check.ts` (impl). Thin handler over `check-message.ts`. Makes W122 green.
 - [ ] **W124** `test/worker/owner-clip.test.ts` (test, d1). `PUT` accepts an `audio/*` body up to `MAX_CLIP_BYTES` and `X-Audio-Ms` up to 20 000, replaces the clip, returns 204; larger or longer gives 413; wrong type 415; `DELETE` removes it; `hasGreetingClip` follows. Refs: US-20.1, 20.4.
 - [ ] **W125** `src/worker/routes/owner-clip.ts` (impl). `MAX_CLIP_BYTES`. Makes W124 green.
 - [ ] **W126** `test/worker/deck-page.test.ts` (test, pure, fake `ASSETS`). `/d/<anything>` returns the deck HTML fetched from `ASSETS` at `/deck` with the deck security headers; the token is not checked; a redirect from `ASSETS` is followed once (D14); non-GET gives 405. Refs: US-01.3, D14.
