@@ -873,7 +873,11 @@ describe('P-H8: Tajik Haunt uses fixed templates only (US-12.18)', () => {
           });
           const trace = runEvents(step, hauntState(init), events, (i) => ctxs[i] ?? base);
           checkTrace(trace);
-          for (const t of hauntSteps(trace)) {
+          // P-H8 holds while `lang = tg` (design 8.4). After a drop-back the caller may
+          // switch language in screening (voice.md), and a later owner tap can re-enter
+          // Haunt in that language, where generated lines are allowed. Haunt itself
+          // never changes the language, so the language before the step is the one used.
+          for (const t of hauntSteps(trace).filter((s) => s.before.data.lang === 'tg')) {
             expect(t.effects.some((e) => e.tag === 'ask_model')).toBe(false);
             expect(t.effects.some((e) => isSpeak(e) && e.say.kind === 'generated')).toBe(false);
           }
