@@ -30,7 +30,7 @@ Deviations from `design.md`, all small and made to keep one file per task:
 ## Phase 0: scaffold
 
 - [x] **P01** `src/call/tsconfig.json` (config). Extends the root config. `lib: ["ES2020", "DOM"]` (so `Array.prototype.at`, `structuredClone`, `AbortSignal.timeout` and `crypto.randomUUID` fail type-checking), `types: ["node"]` for tests only, `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noEmit`. Include `src/call`, `src/shared`, `test/call`, `scripts`. Refs: design 1 (browser floor), D1.
-- [ ] **P02** `package.json` (edit). Add dev dependencies `vite` and `@types/node`. Scripts: `typecheck:call` = `tsc --noEmit -p src/call/tsconfig.json`, `typecheck` runs both configs, `build` = `vite build`. Do not change `check` yet (P117). Run `npm install` after. Refs: design 13.4, deviations 3.
+- [x] **P02** `package.json` (edit). Add dev dependencies `vite` and `@types/node`. Scripts: `typecheck:call` = `tsc --noEmit -p src/call/tsconfig.json`, `typecheck` runs both configs, `build` = `vite build`. Do not change `check` yet (P117). Run `npm install` after. Refs: design 13.4, deviations 3.
 - [ ] **P03** `test/call/grep.test.ts` (test). Walks `src/call/` and `src/shared/` and fails on: `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `console.`, `eval(`, `from 'node:`, `localStorage`/`sessionStorage` (only `io/device-id.ts` may use them), any `fetch(` whose URL is not a `/api/call/` path, and the literal `page100` outside `src/shared/pages.ts`, `src/shared/i18n/` and tests. Passes vacuously until files land, and then enforces the rules. Refs: US-01.8, US-01.9, US-04.2, US-24.4, design 13.4.
 - **Gate 0:** `npx vitest run` green, `npm run typecheck` green.
 
