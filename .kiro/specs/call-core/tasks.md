@@ -52,8 +52,8 @@ Deviations from `design.md`, all small and made to keep one file per task:
 
 ## Phase 3: phone number
 
-- [ ] **T15** `test/core/e164.test.ts` (test). `asE164` accepts `+992900000000` and rejects `0`, `+0123456`, `+12345` (too short), 16 digits, text with spaces. Refs: US-01.1, US-01.7.
-- [ ] **T16** `src/core/phone/e164.ts` (impl). `E164_PATTERN = /^\+[1-9]\d{6,14}$/`, `asE164(s): E164 | null`. Makes T15 green.
+- [x] **T15** `test/core/e164.test.ts` (test). `asE164` accepts `+992900000000` and rejects `0`, `+0123456`, `+12345` (too short), 16 digits, text with spaces. Refs: US-01.1, US-01.7.
+- [x] **T16** `src/core/phone/e164.ts` (impl). `E164_PATTERN = /^\+[1-9]\d{6,14}$/`, `asE164(s): E164 | null`. Makes T15 green.
 - [ ] **T17** `test/core/digit-words.test.ts` (test). Example checks per language (US-02.1 to 02.3, 02.7) and property P-N8: each word maps to one digit; no digit word equals a repeat word, a filler word or a plus word across the tables a language accepts together; Tajik repeat table may be empty; `SPOKEN_DIGIT` has ten distinct words for `en` and `ru`. Refs: US-02.8, US-03.3, D15.
 - [ ] **T18** `src/core/phone/digit-words.ts` (impl, data). `TABLES`, `SPOKEN_DIGIT`, `tablesFor(lang)` (`en`: en; `ru`: ru and tg; `tg`: tg and ru). Tajik and Russian entries carry `TODO(native review)`. Makes T17 green.
 - [ ] **T19** `test/core/helpers/spoken.ts` (helper). `spokenOf(digits, lang, opts)` renders digits as words, with optional `double` and `triple` runs and optional numeral groups. Test-only, independent of the normaliser. Used by T23, T24 and the read-back tests.
