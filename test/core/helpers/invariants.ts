@@ -305,6 +305,15 @@ export function checkTrace(trace: Trace): void {
         if (effects.length !== 0 || after.tag !== before.tag) bad(step, 'US-09.9', 'early digits changed state or emitted effects');
         if (n !== null && ad.typedNumber !== n) bad(step, 'US-09.9', 'early valid digits were not stored');
         if (n === null && ad.typedNumber !== bd.typedNumber) bad(step, 'US-09.9', 'invalid early digits were stored');
+      } else if (
+        before.tag === 'haunt' &&
+        ctx.nowMs - before.startedAtMs >= limits.hauntCapMs
+      ) {
+        // Guard G4 runs first on every Haunt event, so a typed number at or past the cap
+        // ends the call. The P-H3 check below judges the ending itself.
+        if (after.tag !== 'ended' || after.reason !== 'haunt_cap') {
+          bad(step, 'US-09.9', 'digits_typed in haunt at the cap did not end with haunt_cap');
+        }
       } else if (!deepEqual(after, before) || effects.length !== 0) {
         // closing, haunt: a real number never reaches Haunt (US-12.6).
         bad(step, 'US-09.9', `digits_typed in ${before.tag} changed state or emitted effects`);
@@ -350,12 +359,15 @@ export function checkTrace(trace: Trace): void {
       }
     }
     if (after.tag === 'ask_number' && before.tag !== 'ask_number') {
+      // A re-entry from readback after a first "no" says readback_retry instead
+      // (US-09.6, design 5.4). Every other entry says ask_number.
+      const line = before.tag === 'readback' ? 'readback_retry' : 'ask_number';
       const ordered = hasInOrder(effects, [
-        (e) => isTemplate(e, 'ask_number'),
+        (e) => isTemplate(e, line),
         (e) => e.tag === 'listen',
         (e) => e.tag === 'show_keypad',
       ]);
-      if (!ordered) bad(step, 'US-09.1', 'entry to ask_number lacks speak ask_number, listen, show_keypad in order');
+      if (!ordered) bad(step, 'US-09.1', `entry to ask_number lacks speak ${line}, listen, show_keypad in order`);
     }
 
     // P-M11 classify and finish.
@@ -403,7 +415,8 @@ export function checkTrace(trace: Trace): void {
         const wantClassify = bd.callerTurns >= 1 && !bd.classifyEmitted;
         if ((classifyHere === 1) !== wantClassify) bad(step, 'US-10.2', 'classify after hangup does not match callerTurns');
         if (before.tag === 'haunt') {
-          const want = elapsedCapped(before.startedAtMs, ctx.nowMs, limits.hauntCapMs);
+          // Total time in Haunt: earlier stints (kept in data.hauntMs by a drop-back) plus this one.
+          const want = Math.min(limits.hauntCapMs, bd.hauntMs + elapsedCapped(before.startedAtMs, ctx.nowMs, limits.hauntCapMs));
           const fin = finishes[0];
           if (fin === undefined || fin.hauntMs !== want) bad(step, 'P-H4', 'hangup in haunt reports the wrong hauntMs');
         }
@@ -597,7 +610,7 @@ export function checkTrace(trace: Trace): void {
       if (after.tag !== 'ended' || after.reason !== 'owner_stop') bad(step, 'US-12.9', 'owner_stop did not end the Haunt call');
       if (!effects.some((e) => isTemplate(e, 'haunt_end'))) bad(step, 'US-12.9', 'owner_stop without haunt_end');
       const fin = finishes[0];
-      const want = elapsedCapped(before.startedAtMs, ctx.nowMs, limits.hauntCapMs);
+      const want = Math.min(limits.hauntCapMs, bd.hauntMs + elapsedCapped(before.startedAtMs, ctx.nowMs, limits.hauntCapMs));
       if (fin === undefined || fin.hauntMs !== want) bad(step, 'P-H4', 'owner_stop reports the wrong hauntMs');
     }
     if (before.tag === 'haunt' && after.tag === 'ended' && after.data.hauntMs !== (finishes[0]?.hauntMs ?? null)) {

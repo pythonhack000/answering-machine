@@ -301,7 +301,8 @@ export type GuidedPrefixName =
   | 'double_confirm_no'
   | 'early_typed_digits'
   | 'scam_then_haunt'
-  | 'haunt_real_buyer';
+  | 'haunt_real_buyer'
+  | 'early_hangup';
 
 export const GUIDED_PREFIX_NAMES: readonly GuidedPrefixName[] = [
   'happy_path',
@@ -311,6 +312,7 @@ export const GUIDED_PREFIX_NAMES: readonly GuidedPrefixName[] = [
   'early_typed_digits',
   'scam_then_haunt',
   'haunt_real_buyer',
+  'early_hangup',
 ];
 
 export interface GuidedRun {
@@ -434,6 +436,10 @@ function prefixEvents(name: GuidedPrefixName, lang: Lang): CallEvent[] {
         ev.callerTurn(FIRST_REAL_PHRASE[lang]),
         ev.speechDone(),
       ];
+    case 'early_hangup':
+      // Hang up after the greeting and before any caller turn. This is the only way
+      // to end with `no_message`.
+      return [...BEGIN, ev.hangup()];
   }
 }
 
@@ -454,9 +460,13 @@ export const arbGuidedRun: fc.Arbitrary<GuidedRun> = fc
     fc.array(arbGapMs, { minLength: 1, maxLength: 64 }),
   )
   .map(([prefix, lang, rawBase, suffix, gaps]): GuidedRun => {
+    // `early_hangup` needs the call to be taken. Ignore and never end the call at
+    // `start`, so the hangup would come too late to give `no_message`.
     const base: CtxBase = isHauntPrefix(prefix)
       ? { ...rawBase, rule: 'answer', hauntEnabled: true }
-      : rawBase;
+      : prefix === 'early_hangup'
+        ? { ...rawBase, rule: 'answer' }
+        : rawBase;
     const events: readonly CallEvent[] = [...prefixEvents(prefix, lang), ...suffix];
     let nowMs = 0;
     const ctxs: StepContext[] = events.map((_, i) => {

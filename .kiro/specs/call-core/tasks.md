@@ -146,11 +146,11 @@ Handler signature for all handler files: `(state, event, ctx) => { state: CallSt
 
 ### 6f Dispatcher
 
-- [ ] **T77** `test/core/step.test.ts` (test). Global guards G0 to G5 of design 5.2: `ended` is inert; `hangup` in every state; `budget_spent` speaks `out_of_tape` and finishes; `rate_limited` ends silently; neither emits `ask_model` afterwards; the Haunt cap check runs on any event; `owner_stop` outside Haunt does nothing. Refs: US-06.3, US-06.4, US-07.6, US-10.2, US-12.7.
-- [ ] **T78** `test/core/machine.property.test.ts` (test, property). P-M1 to P-M20 over `arbGuidedRun` and `arbCallEvent`, each run checked by `checkTrace`. Refs: US-06.1 to 06.5, US-07.2 to 07.6, US-08.3 to 08.12, US-09.8 to 09.14, US-10.4 to 10.6, US-11.1, 11.2, US-12.16.
-- [ ] **T79** `test/core/machine-haunt.property.test.ts` (test, property). P-H1 to P-H9 and P-H11: never early, only by rule, cap holds, elapsed bounds, no data effects, drop-back for every phrase in every language with random case and punctuation, no second Haunt, `tg` templates only, generated lines pass the filter. Refs: US-12.1 to 12.18.
-- [ ] **T80** `test/core/reachability.test.ts` (test). Over 500 `arbGuidedRun` runs, every state tag (`readback`, `keypad`, `closing`, `haunt`) and every `ended` reason is reached at least once. Fails when coverage drops, so Haunt properties cannot pass vacuously. Refs: design 8.5.
-- [ ] **T81** `src/core/machine/step.ts` (impl). `step`: apply G0 to G5, then dispatch on `state.tag` to the handlers, then the final pass (set `classifyEmitted`, put `finish` last). Makes T77 to T80 green and finishes the machine group.
+- [x] **T77** `test/core/step.test.ts` (test). Global guards G0 to G5 of design 5.2: `ended` is inert; `hangup` in every state; `budget_spent` speaks `out_of_tape` and finishes; `rate_limited` ends silently; neither emits `ask_model` afterwards; the Haunt cap check runs on any event; `owner_stop` outside Haunt does nothing. Refs: US-06.3, US-06.4, US-07.6, US-10.2, US-12.7.
+- [x] **T78** `test/core/machine.property.test.ts` (test, property). P-M1 to P-M20 over `arbGuidedRun` and `arbCallEvent`, each run checked by `checkTrace`. Refs: US-06.1 to 06.5, US-07.2 to 07.6, US-08.3 to 08.12, US-09.8 to 09.14, US-10.4 to 10.6, US-11.1, 11.2, US-12.16.
+- [x] **T79** `test/core/machine-haunt.property.test.ts` (test, property). P-H1 to P-H9 and P-H11: never early, only by rule, cap holds, elapsed bounds, no data effects, drop-back for every phrase in every language with random case and punctuation, no second Haunt, `tg` templates only, generated lines pass the filter. Refs: US-12.1 to 12.18.
+- [x] **T80** `test/core/reachability.test.ts` (test). Over 500 `arbGuidedRun` runs, every state tag (`readback`, `keypad`, `closing`, `haunt`) and every `ended` reason is reached at least once. Fails when coverage drops, so Haunt properties cannot pass vacuously. Refs: design 8.5.
+- [x] **T81** `src/core/machine/step.ts` (impl). `step`: apply G0 to G5, then dispatch on `state.tag` to the handlers, then the final pass (set `classifyEmitted`, put `finish` last). Makes T77 to T80 green and finishes the machine group.
 - **Gate 6:** vitest green, `npm run typecheck` green, `npm run lint:core` finds nothing.
 
 ## Phase 7: brief
