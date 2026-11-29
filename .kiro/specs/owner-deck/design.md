@@ -444,7 +444,7 @@ For all strings containing markup-significant characters (`<`, `>`, `&`, `"`, `'
 
 **Validates: Requirements 16.8, 4.9**
 
-### Property reflection
+### Note on consolidated properties
 
 Several acceptance criteria describe the same underlying function from different angles and are consolidated above rather than kept as separate properties:
 
