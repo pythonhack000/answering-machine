@@ -79,8 +79,8 @@ Deviations from `design.md`, all small and made to keep one file per task:
 - [x] **T35** `test/core/haunt-filter.test.ts` (test). Rejects `123`, `1 2 3`, a URL with scheme, `www.`, a dotted host, an email, a 16-digit card with spaces or dashes, and three spoken digit words in a row in `en`, `ru` and `tg`. Accepts "The tape is slipping." and a single digit word. Refs: US-12.19, D8.
 - [x] **T36** `test/core/haunt-filter.property.test.ts` (test, property). P-H10: any string with an injected 3+ digit run, URL, email or card-like number returns `null`; any returned string matches none of the patterns and has no run of 3 digit words. Refs: US-12.19.
 - [x] **T37** `src/core/text/haunt-filter.ts` (impl). `filterHauntOutput`, using the tokeniser tables for spelled digits. Makes T35 and T36 green.
-- [ ] **T38** `test/core/lang-script.test.ts` (test). Cyrillic text passes for `ru` and `tg` and fails for `en`; Latin text passes for `en`; digits, punctuation and quoted phrases are ignored; `ru` and `tg` are not distinguished. Refs: US-13.19.
-- [ ] **T39** `src/core/text/lang-script.ts` (impl). `looksLikeLang`, with a comment stating that it is a script test and not a language detector. Makes T38 green.
+- [x] **T38** `test/core/lang-script.test.ts` (test). Cyrillic text passes for `ru` and `tg` and fails for `en`; Latin text passes for `en`; digits, punctuation and quoted phrases are ignored; `ru` and `tg` are not distinguished. Refs: US-13.19.
+- [x] **T39** `src/core/text/lang-script.ts` (impl). `looksLikeLang`, with a comment stating that it is a script test and not a language detector. Makes T38 green.
 - [ ] **T40** `test/core/confirm.test.ts` (test). `parseYesNo` returns `yes` for "yes", "да", and the Tajik yes word, `no` for "no", "нет", and the Tajik no word, `unclear` for anything else, including a sentence that holds both. Refs: D12, US-09.5, 09.6.
 - [ ] **T41** `src/core/text/confirm.ts` (impl). `parseYesNo` using `PHRASES` and `matchesAny`. Makes T40 green.
 - **Gate 4:** vitest green.
