@@ -9,11 +9,15 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "lint:core": "! grep -rnE \"Date\\.now|Math\\.random|fetch\\(|console\\.|document\\.\" src/core",
-    "check": "npm run typecheck && npm run lint:core && FC_RUNS=1000 vitest run"
+    "lint:worker": "! grep -rnE \"fetch\\(\" src/worker --exclude=deck-page.ts && ! grep -rnE \"console\\.\" src/worker --exclude=log.ts && ! grep -rnE \"Date\\.now\" src/worker --exclude=index.ts --exclude=env.ts",
+    "check": "npm run typecheck && npm run lint:core && npm run lint:worker && FC_RUNS=1000 vitest run && wrangler deploy --dry-run"
   },
   "devDependencies": {
-    "fast-check": "^3.23.0",
-    "typescript": "^5.6.0",
-    "vitest": "^2.1.0"
+    "@cloudflare/vitest-pool-workers": "0.23.0",
+    "@cloudflare/workers-types": "5.20261129.1",
+    "fast-check": "3.23.2",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12",
+    "wrangler": "4.169.1"
   }
 }
