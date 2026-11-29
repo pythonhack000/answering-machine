@@ -1,0 +1,227 @@
+import { describe, expect, it } from 'vitest';
+import { VOICE_STYLE } from '../../src/call/constants';
+import {
+  pickVoice,
+  planUtterance,
+  speechLang,
+  type VoiceChoice,
+  type VoiceInfo,
+} from '../../src/call/speech/voices';
+
+function voice(name: string, lang: string, o: { local?: boolean; isDefault?: boolean } = {}): VoiceInfo {
+  return { name, lang, localService: o.local ?? false, isDefault: o.isDefault ?? false };
+}
+
+function chosen(choice: VoiceChoice): VoiceInfo {
+  if (choice.tag !== 'voice') throw new Error(`expected a voice, got ${choice.tag}`);
+  return choice.voice;
+}
+
+describe('speechLang', () => {
+  it('maps en to en-US', () => {
+    expect(speechLang('en')).toBe('en-US');
+  });
+
+  it('maps ru to ru-RU', () => {
+    expect(speechLang('ru')).toBe('ru-RU');
+  });
+
+  it('maps tg to ru-RU, because no Tajik voice exists', () => {
+    expect(speechLang('tg')).toBe('ru-RU');
+  });
+});
+
+describe('pickVoice normalisation', () => {
+  it('matches a ru_RU voice with an underscore (Android Chrome)', () => {
+    const v = voice('Android Russian', 'ru_RU', { local: true });
+    expect(chosen(pickVoice([v], 'ru'))).toBe(v);
+  });
+
+  it('matches an en_US voice with an underscore as an exact match', () => {
+    const exact = voice('US', 'en_US');
+    const other = voice('GB', 'en-GB', { local: true });
+    // Exact remote (en_US) beats subtag local (en-GB) only if the underscore was normalised.
+    expect(chosen(pickVoice([other, exact], 'en'))).toBe(exact);
+  });
+
+  it('ignores the case of the voice language', () => {
+    const v = voice('Shouty', 'RU-ru');
+    expect(chosen(pickVoice([v], 'ru'))).toBe(v);
+  });
+
+  it('ignores case and underscore together', () => {
+    const v = voice('Mixed', 'EN_us', { local: true });
+    expect(chosen(pickVoice([voice('GB', 'en-GB', { local: true }), v], 'en'))).toBe(v);
+  });
+});
+
+describe('pickVoice preference order', () => {
+  it('exact local beats exact remote', () => {
+    const remote = voice('remote', 'ru-RU');
+    const local = voice('local', 'ru-RU', { local: true });
+    expect(chosen(pickVoice([remote, local], 'ru'))).toBe(local);
+  });
+
+  it('exact remote beats subtag local', () => {
+    const subtagLocal = voice('kz', 'ru-KZ', { local: true });
+    const exactRemote = voice('ru', 'ru-RU');
+    expect(chosen(pickVoice([subtagLocal, exactRemote], 'ru'))).toBe(exactRemote);
+  });
+
+  it('subtag local beats subtag remote', () => {
+    const remote = voice('gb', 'en-GB');
+    const local = voice('au', 'en-AU', { local: true });
+    expect(chosen(pickVoice([remote, local], 'en'))).toBe(local);
+  });
+
+  it('falls back to a subtag remote voice when nothing better exists', () => {
+    const v = voice('gb', 'en-GB');
+    expect(chosen(pickVoice([voice('ru', 'ru-RU', { local: true }), v], 'en'))).toBe(v);
+  });
+
+  it('accepts a bare language code as a subtag match', () => {
+    const v = voice('bare', 'en');
+    expect(chosen(pickVoice([v], 'en'))).toBe(v);
+  });
+
+  it('the full order holds when all four tiers are present', () => {
+    const subtagRemote = voice('d', 'en-GB');
+    const subtagLocal = voice('c', 'en-AU', { local: true });
+    const exactRemote = voice('b', 'en-US');
+    const exactLocal = voice('a', 'en-US', { local: true });
+    const list = [subtagRemote, subtagLocal, exactRemote, exactLocal];
+    expect(chosen(pickVoice(list, 'en'))).toBe(exactLocal);
+    expect(chosen(pickVoice([subtagRemote, subtagLocal, exactRemote], 'en'))).toBe(exactRemote);
+    expect(chosen(pickVoice([subtagRemote, subtagLocal], 'en'))).toBe(subtagLocal);
+    expect(chosen(pickVoice([subtagRemote], 'en'))).toBe(subtagRemote);
+  });
+});
+
+describe('pickVoice ties', () => {
+  it('isDefault wins a tie in the same tier', () => {
+    const first = voice('first', 'en-US', { local: true });
+    const def = voice('default', 'en-US', { local: true, isDefault: true });
+    expect(chosen(pickVoice([first, def], 'en'))).toBe(def);
+  });
+
+  it('isDefault does not beat a better tier', () => {
+    const defRemote = voice('default', 'en-US', { isDefault: true });
+    const local = voice('local', 'en-US', { local: true });
+    expect(chosen(pickVoice([defRemote, local], 'en'))).toBe(local);
+  });
+
+  it('list order breaks the tie when no voice is the default', () => {
+    const a = voice('a', 'ru-RU', { local: true });
+    const b = voice('b', 'ru-RU', { local: true });
+    expect(chosen(pickVoice([a, b], 'ru'))).toBe(a);
+    expect(chosen(pickVoice([b, a], 'ru'))).toBe(b);
+  });
+
+  it('list order breaks the tie between two defaults', () => {
+    const a = voice('a', 'ru-RU', { local: true, isDefault: true });
+    const b = voice('b', 'ru-RU', { local: true, isDefault: true });
+    expect(chosen(pickVoice([a, b], 'ru'))).toBe(a);
+  });
+});
+
+describe('pickVoice with no usable voice', () => {
+  it('gives engine_default for an empty list', () => {
+    expect(pickVoice([], 'en')).toEqual({ tag: 'engine_default' });
+    expect(pickVoice([], 'ru')).toEqual({ tag: 'engine_default' });
+    expect(pickVoice([], 'tg')).toEqual({ tag: 'engine_default' });
+  });
+
+  it('gives none for a non-empty list with no match', () => {
+    expect(pickVoice([voice('de', 'de-DE', { local: true })], 'en')).toEqual({ tag: 'none' });
+    expect(pickVoice([voice('en', 'en-US', { local: true })], 'ru')).toEqual({ tag: 'none' });
+  });
+
+  it('does not treat a longer subtag as a match (english is not en)', () => {
+    expect(pickVoice([voice('odd', 'eng-US')], 'en')).toEqual({ tag: 'none' });
+  });
+});
+
+describe('pickVoice for Tajik', () => {
+  it('gives tg a Russian voice', () => {
+    const ru = voice('ru', 'ru-RU', { local: true });
+    expect(chosen(pickVoice([voice('en', 'en-US', { local: true }), ru], 'tg'))).toBe(ru);
+  });
+
+  it('does not pick a Tajik voice for tg, because the page speaks Russian', () => {
+    expect(pickVoice([voice('tg', 'tg-TJ', { local: true })], 'tg')).toEqual({ tag: 'none' });
+  });
+
+  it('gives engine_default for tg when the list is empty', () => {
+    expect(pickVoice([], 'tg')).toEqual({ tag: 'engine_default' });
+  });
+
+  it('gives none for tg when there is no Russian voice', () => {
+    expect(pickVoice([voice('en', 'en-US', { local: true })], 'tg')).toEqual({ tag: 'none' });
+  });
+});
+
+describe('planUtterance', () => {
+  const line = (over: Partial<{ text: string; lang: 'en' | 'ru' | 'tg'; style: 'normal' | 'possessed' }> = {}) => ({
+    id: 1,
+    text: over.text ?? 'Who is calling, please?',
+    lang: over.lang ?? ('en' as const),
+    style: over.style ?? ('normal' as const),
+    clip: false,
+  });
+  const enVoice = voice('en', 'en-US', { local: true });
+  const choice: VoiceChoice = { tag: 'voice', voice: enVoice };
+
+  it('uses the normal rate and pitch for style normal', () => {
+    const plan = planUtterance(line({ style: 'normal' }), choice);
+    expect(plan?.rate).toBe(VOICE_STYLE.normal.rate);
+    expect(plan?.pitch).toBe(VOICE_STYLE.normal.pitch);
+  });
+
+  it('uses the possessed rate and pitch for style possessed', () => {
+    const plan = planUtterance(line({ style: 'possessed' }), choice);
+    expect(plan?.rate).toBe(VOICE_STYLE.possessed.rate);
+    expect(plan?.pitch).toBe(VOICE_STYLE.possessed.pitch);
+  });
+
+  it('style changes only rate and pitch', () => {
+    const normal = planUtterance(line({ style: 'normal' }), choice);
+    const possessed = planUtterance(line({ style: 'possessed' }), choice);
+    expect(normal).not.toBeNull();
+    expect(possessed).not.toBeNull();
+    expect({ ...possessed, rate: 0, pitch: 0 }).toEqual({ ...normal, rate: 0, pitch: 0 });
+  });
+
+  it('returns null for a none choice', () => {
+    expect(planUtterance(line(), { tag: 'none' })).toBeNull();
+    expect(planUtterance(line({ style: 'possessed' }), { tag: 'none' })).toBeNull();
+  });
+
+  it('passes the text through unchanged', () => {
+    const text = '  Hello <b>there</b>.  Digits: 1 2 3\nnext  ';
+    expect(planUtterance(line({ text }), choice)?.text).toBe(text);
+  });
+
+  it('passes Tajik text through unchanged and speaks it as ru-RU', () => {
+    const text = 'Шумо кистед? Ӣ ӯ қ ғ ҳ ҷ';
+    const ru = voice('ru', 'ru-RU', { local: true });
+    const plan = planUtterance(line({ text, lang: 'tg' }), { tag: 'voice', voice: ru });
+    expect(plan?.text).toBe(text);
+    expect(plan?.bcp47).toBe('ru-RU');
+  });
+
+  it('sets the BCP 47 tag from the line language', () => {
+    expect(planUtterance(line({ lang: 'en' }), choice)?.bcp47).toBe('en-US');
+    expect(planUtterance(line({ lang: 'ru' }), choice)?.bcp47).toBe('ru-RU');
+  });
+
+  it('carries the chosen voice', () => {
+    expect(planUtterance(line(), choice)?.voice).toBe(enVoice);
+  });
+
+  it('plans with a null voice for engine_default', () => {
+    const plan = planUtterance(line(), { tag: 'engine_default' });
+    expect(plan).not.toBeNull();
+    expect(plan?.voice).toBeNull();
+    expect(plan?.bcp47).toBe('en-US');
+  });
+});
