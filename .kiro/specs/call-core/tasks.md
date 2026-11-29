@@ -73,9 +73,9 @@ Deviations from `design.md`, all small and made to keep one file per task:
 
 ## Phase 4: text shaping and filters
 
-- [ ] **T32** `test/core/shape-turn.test.ts` (test). Rejects empty, more than one `?`, more words than the limit; strips markdown characters, quotes and control characters; keeps at most 2 sentences; returns `null` instead of cutting mid-sentence; accepts a plain 1-sentence question. Refs: US-08.14.
-- [ ] **T33** `test/core/shape-turn.property.test.ts` (test, property). P-S1 output is `null` or has at most `maxWords` words, at most one `?`, no control, markdown or quote characters; P-S2 idempotent. Refs: US-08.14.
-- [ ] **T34** `src/core/text/shape-turn.ts` (impl). `shapeTurn(text, maxWords)`. The verdict and promise check (US-11.3) is done by the machine with `PHRASES`, see T76. Makes T32 and T33 green.
+- [x] **T32** `test/core/shape-turn.test.ts` (test). Rejects empty, more than one `?`, more words than the limit; strips markdown characters, quotes and control characters; keeps at most 2 sentences; returns `null` instead of cutting mid-sentence; accepts a plain 1-sentence question. Refs: US-08.14.
+- [x] **T33** `test/core/shape-turn.property.test.ts` (test, property). P-S1 output is `null` or has at most `maxWords` words, at most one `?`, no control, markdown or quote characters; P-S2 idempotent. Refs: US-08.14.
+- [x] **T34** `src/core/text/shape-turn.ts` (impl). `shapeTurn(text, maxWords)`. The verdict and promise check (US-11.3) is done by the machine with `PHRASES`, see T76. Makes T32 and T33 green.
 - [ ] **T35** `test/core/haunt-filter.test.ts` (test). Rejects `123`, `1 2 3`, a URL with scheme, `www.`, a dotted host, an email, a 16-digit card with spaces or dashes, and three spoken digit words in a row in `en`, `ru` and `tg`. Accepts "The tape is slipping." and a single digit word. Refs: US-12.19, D8.
 - [ ] **T36** `test/core/haunt-filter.property.test.ts` (test, property). P-H10: any string with an injected 3+ digit run, URL, email or card-like number returns `null`; any returned string matches none of the patterns and has no run of 3 digit words. Refs: US-12.19.
 - [ ] **T37** `src/core/text/haunt-filter.ts` (impl). `filterHauntOutput`, using the tokeniser tables for spelled digits. Makes T35 and T36 green.
