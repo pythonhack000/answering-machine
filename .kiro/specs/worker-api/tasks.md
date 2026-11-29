@@ -63,8 +63,8 @@ The Worker must not keep copies of core rules. These five core items do not exis
 
 ## Phase 3: schema
 
-- [ ] **W20** `test/worker/migration.test.ts` (test, d1). Applies `0001` to an empty database and checks: the ten tables exist (`owner`, `settings`, `sessions`, `callers`, `calls`, `rate_limit`, `usage_daily`, `greeting_clip` plus the two singleton checks), primary keys, the indexes of design 5.1, the CHECK constraints (inserting `kind = 'MAYBE'` or `status = 'x'` fails), `owner.id = 2` fails, and no column name contains `audio` (except the allow-listed `audio_bytes`), `ip` or `raw`. Refs: US-29.2, 29.3, 29.4, design 5.2.
-- [ ] **W21** `migrations/0001_init.sql` (impl). The schema of design 5.1, including `ctx_json`, `meta_json`, `phone_hash`, `haunt_model_calls`, `ended_at` and the extra indexes. Makes W20 green.
+- [x] **W20** `test/worker/migration.test.ts` (test, d1). Applies `0001` to an empty database and checks: the ten tables exist (`owner`, `settings`, `sessions`, `callers`, `calls`, `rate_limit`, `usage_daily`, `greeting_clip` plus the two singleton checks), primary keys, the indexes of design 5.1, the CHECK constraints (inserting `kind = 'MAYBE'` or `status = 'x'` fails), `owner.id = 2` fails, and no column name contains `audio` (except the allow-listed `audio_bytes`), `ip` or `raw`. Refs: US-29.2, 29.3, 29.4, design 5.2.
+- [x] **W21** `migrations/0001_init.sql` (impl). The schema of design 5.1, including `ctx_json`, `meta_json`, `phone_hash`, `haunt_model_calls`, `ended_at` and the extra indexes. Makes W20 green.
 - **Gate 3:** vitest green.
 
 ## Phase 4: logging and crypto
