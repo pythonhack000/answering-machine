@@ -209,7 +209,7 @@ Route tests call the handler with a `ParsedRequest` and fake `Deps` (deviation 7
 - [x] **W125** `src/worker/routes/owner-clip.ts` (impl). `MAX_CLIP_BYTES`. Makes W124 green.
 - [x] **W126** `test/worker/deck-page.test.ts` (test, pure, fake `ASSETS`). `/d/<anything>` returns the deck HTML fetched from `ASSETS` at `/deck` with the deck security headers; the token is not checked; a redirect from `ASSETS` is followed once (D14); non-GET gives 405. Refs: US-01.3, D14.
 - [x] **W127** `src/worker/routes/deck-page.ts` (impl). The only `fetch(` under `src/worker/`, on the `ASSETS` binding (W08). Makes W126 green.
-- [ ] **W128** `src/worker/routes/index.ts` (impl). The real route table of design 2 and the route overview of `requirements.md`: method, pattern, auth, body type, byte caps, bucket and handler for every route. Exercised by `tsc` and by Phase 13.
+- [x] **W128** `src/worker/routes/index.ts` (impl). The real route table of design 2 and the route overview of `requirements.md`: method, pattern, auth, body type, byte caps, bucket and handler for every route. Exercised by `tsc` and by Phase 13.
 - **Gate 12:** vitest green, typecheck green, `npm run lint:worker` clean.
 
 ## Phase 13: integration (red until W147)
