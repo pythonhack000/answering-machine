@@ -114,7 +114,7 @@ Handler signature for all handler files: `(state, event, ctx) => { state: CallSt
 - [x] **T60** `src/core/machine/effects.ts` (impl, types). `SpeakSpec`, `Effect`. Exercised by `tsc`.
 - [x] **T61** `src/core/machine/events.ts` (impl, types). `CallEvent` (design 5.1, including `speech_done` and `model_turn` with `turn: null`). Exercised by `tsc`.
 - [x] **T62** `src/core/machine/context.ts` (impl, types). `StepContext`, `HauntPolicy`. Exercised by `tsc`.
-- [ ] **T63** `test/core/helpers/machine-fixtures.ts` (helper). `defaultCtx(overrides)` with the test `NumberConfig` for `+992`, `stateAt(tag, dataOverrides)` builders, `ev` shortcuts for events, `keysOf(effects)`.
+- [x] **T63** `test/core/helpers/machine-fixtures.ts` (helper). `defaultCtx(overrides)` with the test `NumberConfig` for `+992`, `stateAt(tag, dataOverrides)` builders, `ev` shortcuts for events, `keysOf(effects)`.
 - [ ] **T64** `test/core/helpers/run.ts` (helper). `runEvents(stepFn, initial, events, ctxFor)` returns `Trace`. `ctxFor(i)` gives `nowMs` that never decreases. The step function is a parameter.
 - [ ] **T65** `test/core/helpers/invariants.ts` (helper). `checkTrace(trace)` asserts the invariants of P-M1 to P-M20 and P-H1 to P-H8 that can be checked from one trace (design 8.3). Used by every machine test.
 - [ ] **T66** `test/core/helpers/machine-arbitraries.ts` (helper). `arbTranscript`, `arbModelTurn`, `arbCtx`, `arbCallEvent`, `arbGuidedRun` with the named prefixes of design 8.2 (happy path, silence twice, refused number, double `confirm_no`, early typed digits, scam then Haunt, Haunt then "I am a real buyer").
