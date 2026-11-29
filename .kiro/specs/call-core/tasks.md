@@ -37,7 +37,7 @@ Deviations from `design.md`, all small and made to keep one file per task:
 - [x] **T05** `src/core/assert-never.ts` (impl, one line). `assertNever(x: never): never`, the only allowed `throw`. Exercised by the exhaustive switches in the machine group.
 - [x] **T06** `test/core/limits.test.ts` (test). `DEFAULT_LIMITS` has `questionCap` 4, `audioCapMs` 60 000, `readbackRetries` 1, `hauntCapMs` 600 000, `hauntConfidence` 0.85, `hauntDropExtraQuestions` 0, word limits 25 and 20, `stallCount` 12, `longDigitRun` 6. The object is frozen. Refs: US-08, US-12, design 3, D1, D2.
 - [x] **T07** `src/core/limits.ts` (impl). `Limits` interface, `DEFAULT_LIMITS`, field bounds for parsed strings (reason 200, summary 400, callerName 60, turn text 300, brief transcript 8 000). Makes T06 green.
-- [ ] **T08** `test/core/helpers/fc-runs.ts` (helper). `declare const __FC_RUNS__: number; export const RUNS = __FC_RUNS__;`. Used by every property test.
+- [x] **T08** `test/core/helpers/fc-runs.ts` (helper). `declare const __FC_RUNS__: number; export const RUNS = __FC_RUNS__;`. Used by every property test.
 - **Gate 1:** vitest green, typecheck green.
 
 ## Phase 2: text basics
