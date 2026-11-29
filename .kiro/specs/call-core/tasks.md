@@ -126,8 +126,8 @@ Handler signature for all handler files: `(state, event, ctx) => { state: CallSt
 
 ### 6b Closing and ending
 
-- [ ] **T69** `test/core/closing.test.ts` (test). Closing entry emits `speak closing` then `classify` once; `speech_done` in `closing` emits `finish(completed)` and moves to `ended`; `hangup` after a caller turn emits `classify` once then `finish(hangup)` with no `speak`; `hangup` with no caller turn gives `finish(no_message)` and no `classify`; `classify` is never repeated after closing; `finish` is the last effect; `ended` ignores every event. Refs: US-10.1 to 10.6, US-06.4.
-- [ ] **T70** `src/core/machine/closing.ts` (impl). `closingEntry`, `handleClosing`, `endCall` helper (sets `classifyEmitted`, orders `finish` last, computes `finish.urgent` as flagged urgent and not quiet hours, D13). Makes T69 green.
+- [x] **T69** `test/core/closing.test.ts` (test). Closing entry emits `speak closing` then `classify` once; `speech_done` in `closing` emits `finish(completed)` and moves to `ended`; `hangup` after a caller turn emits `classify` once then `finish(hangup)` with no `speak`; `hangup` with no caller turn gives `finish(no_message)` and no `classify`; `classify` is never repeated after closing; `finish` is the last effect; `ended` ignores every event. Refs: US-10.1 to 10.6, US-06.4.
+- [x] **T70** `src/core/machine/closing.ts` (impl). `closingEntry`, `handleClosing`, `endCall` helper (sets `classifyEmitted`, orders `finish` last, computes `finish.urgent` as flagged urgent and not quiet hours, D13). Makes T69 green.
 
 ### 6c Number flow
 
