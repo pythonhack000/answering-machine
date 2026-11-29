@@ -123,8 +123,8 @@ The Worker must not keep copies of core rules. These five core items do not exis
 
 ## Phase 9: D1 access and sessions
 
-- [ ] **W56** `test/worker/db-settings.test.ts` (test, d1). `loadSettings` returns defaults after `insertDefaults`; `saveSettings` round-trips quiet hours and country; `updated_at` changes; a missing row returns `null`. Refs: US-26, design 7 (setup defaults).
-- [ ] **W57** `src/worker/db/settings.ts` (impl). `insertDefaults`, `loadSettings`, `saveSettings`. Makes W56 green.
+- [x] **W56** `test/worker/db-settings.test.ts` (test, d1). `loadSettings` returns defaults after `insertDefaults`; `saveSettings` round-trips quiet hours and country; `updated_at` changes; a missing row returns `null`. Refs: US-26, design 7 (setup defaults).
+- [x] **W57** `src/worker/db/settings.ts` (impl). `insertDefaults`, `loadSettings`, `saveSettings`. Makes W56 green.
 - [ ] **W58** `test/worker/db-owner.test.ts` (test, d1). `insertOwnerIfNone` creates one row; a second call (and two concurrent calls) changes nothing and reports `exists`; `loadOwner`; `replacePin` and `replaceLink` update only their columns. Refs: US-21.1, 21.10, design 7 (setup).
 - [ ] **W59** `src/worker/db/owner.ts` (impl). Single statement `INSERT ... WHERE NOT EXISTS`. Makes W58 green.
 - [ ] **W60** `test/worker/db-callers.test.ts` (test, d1). Create, update, list, delete; `findByDevice` and `findByPhone` by hash; deleting a caller sets `caller_id` to NULL on its tracks; `matchesDevice` and `matchesNumber` derive from the hash columns only; no hash leaves the module in a public record. Refs: US-25.3 to 25.6.
