@@ -201,8 +201,8 @@ Route tests call the handler with a `ParsedRequest` and fake `Deps` (deviation 7
 - [x] **W117** `src/worker/routes/owner-settings.ts` (impl). Makes W116 green.
 - [x] **W118** `test/worker/owner-haunt.test.ts` (test, d1). On a live track `start` and `stop` store `pending_cmd` and return 202 `LiveInfo`; two taps give one command; a track that is not live gives 409 `not_live`; `start` with `remember: true` on a non-live track sets the caller rule `haunt` and returns 200, and gives 400 "Name the caller first" when no caller exists; the route never runs the core. Refs: US-27, design 6.9.
 - [x] **W119** `src/worker/routes/owner-haunt.ts` (impl). Makes W118 green.
-- [ ] **W120** `test/worker/owner-live.test.ts` (test, d1). Only `live` calls, at most `LIVE_MAX`; `hauntMs` computed from `haunt_started_at` and `serverNowMs`, capped at 600 000; `serverNowMs` present; nothing about it in any caller response. Refs: US-28.
-- [ ] **W121** `src/worker/routes/owner-live.ts` (impl). Makes W120 green.
+- [x] **W120** `test/worker/owner-live.test.ts` (test, d1). Only `live` calls, at most `LIVE_MAX`; `hauntMs` computed from `haunt_started_at` and `serverNowMs`, capped at 600 000; `serverNowMs` present; nothing about it in any caller response. Refs: US-28.
+- [x] **W121** `src/worker/routes/owner-live.ts` (impl). Makes W120 green.
 - [ ] **W122** `test/worker/owner-check.test.ts` (test, d1, `FakeAi`). Handler level: session required, `check_message` limit applies before any AI call, JSON text and audio bodies both validated, returns `TrackDetail` with `status: 'done'`. Refs: US-19.
 - [ ] **W123** `src/worker/routes/owner-check.ts` (impl). Thin handler over `check-message.ts`. Makes W122 green.
 - [ ] **W124** `test/worker/owner-clip.test.ts` (test, d1). `PUT` accepts an `audio/*` body up to `MAX_CLIP_BYTES` and `X-Audio-Ms` up to 20 000, replaces the clip, returns 204; larger or longer gives 413; wrong type 415; `DELETE` removes it; `hasGreetingClip` follows. Refs: US-20.1, 20.4.
