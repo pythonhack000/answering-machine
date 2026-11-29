@@ -288,5 +288,7 @@ describe('sweep properties (US-18.6)', () => {
       }),
       { numRuns: RUNS },
     );
-  });
+    // Each run resets and sweeps D1 twice, so the 5 s default cannot hold RUNS runs.
+    // The budget grows with FC_RUNS.
+  }, 60_000 + RUNS * 500);
 });
