@@ -30,7 +30,8 @@
 src/
   core/        pure functions only: no I/O, no Date.now(), no Math.random(), no fetch
   worker/      Worker entry, routes, D1 and AI adapters, rate limiting
-  web/         call page and deck (DOM, Web Audio, MediaRecorder, speechSynthesis)
+  call/        call page (DOM, Web Audio, MediaRecorder, speechSynthesis)
+  deck/        owner deck
   shared/      types and schemas used by both sides
 test/          Vitest and fast-check, mirrors src/
 migrations/    D1 SQL migrations
