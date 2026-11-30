@@ -14,6 +14,8 @@ export interface Env {
   readonly DEVICE_SALT: string;
   readonly PHONE_SALT: string;
   readonly SETUP_TOKEN: string;
+  // Optional. Without it, Russian and Tajik lines use the browser voice.
+  readonly ELEVENLABS_API_KEY?: string;
 }
 
 export interface Secrets {
@@ -40,6 +42,10 @@ export interface Deps {
   readonly origin: string; // from the request URL, used for the Origin check
   // The raw binding for neural speech (tts.ts). Optional so tests that never speak need no fake.
   readonly ttsAi?: { run(model: string, input: unknown): Promise<unknown> };
+  // For tts-eleven.ts. elevenKey is absent when the secret is unset or empty.
+  readonly elevenKey?: string;
+  // Injected so tests never reach the network.
+  readonly elevenFetch?: typeof fetch;
 }
 
 export const MIN_SALT_BYTES = 32;
@@ -96,5 +102,11 @@ export function makeDeps(env: Env, ctx: ExecutionContext, request: Request): Dep
     waitUntil: (p) => ctx.waitUntil(p),
     origin: new URL(request.url).origin,
     ttsAi: env.AI as unknown as { run(model: string, input: unknown): Promise<unknown> },
+    // Spread, because exactOptionalPropertyTypes forbids `elevenKey: undefined`.
+    ...(typeof env.ELEVENLABS_API_KEY === 'string' && env.ELEVENLABS_API_KEY !== ''
+      ? { elevenKey: env.ELEVENLABS_API_KEY }
+      : {}),
+    // Bound, because calling a detached global fetch throws "Illegal invocation" in Workers.
+    elevenFetch: fetch.bind(globalThis),
   };
 }

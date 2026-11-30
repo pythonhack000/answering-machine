@@ -50,12 +50,14 @@ export interface TtsReply {
 
 export interface TapeSoundDeps {
   /**
-   * Fetches the neural English voice for one line (POST /api/owner/tts). Absent: every line uses
-   * the browser voice, as before. A rejection, a non-2xx, a 204 or an empty body all mean
-   * "use the browser voice for this line".
+   * Fetches the neural voice for one machine line (POST /api/owner/tts): Aura for `en`,
+   * ElevenLabs for `ru` and `tg`. Absent: every line uses the browser voice. A rejection, a
+   * non-2xx, a 204 or an empty body all mean "use the browser voice for this line".
    */
-  readonly fetchTts?: ((text: string, lang: 'en', signal: AbortSignal) => Promise<TtsReply>) | undefined;
+  readonly fetchTts?: ((text: string, lang: TtsLang, signal: AbortSignal) => Promise<TtsReply>) | undefined;
 }
+
+export type TtsLang = 'en' | 'ru' | 'tg';
 
 // A slow synthesis must not leave the deck waiting: past this the line uses the browser voice.
 const TTS_TIMEOUT_MS = 10_000;
@@ -105,6 +107,12 @@ function estimateMs(text: string, rate: number): number {
 
 function appLang(tag: string): Lang {
   return tag.toLowerCase().startsWith('en') ? 'en' : 'ru';
+}
+
+// Tajik lines are tagged tg by the deck. They are still spoken by a Russian voice in the browser.
+function ttsLang(tag: string): TtsLang {
+  const base = tag.toLowerCase().split(/[-_]/)[0];
+  return base === 'en' ? 'en' : base === 'tg' ? 'tg' : 'ru';
 }
 
 function sameVoice(a: VoiceInfo, b: VoiceInfo): boolean {
@@ -341,14 +349,18 @@ export function createTapeSound(win: TapeSoundWindow, deps: TapeSoundDeps = {}):
       // carry on
     }
 
-    // Neural voice: English machine lines only, and only when the deck passed fetchTts and the
-    // browser has Audio and object URLs. Caller lines always use the browser voice.
+    // Neural voice: machine lines in every language, only when the deck passed fetchTts and the
+    // browser has Audio and object URLs. Caller text is never sent: caller lines always use the
+    // browser voice. A ru or tg line with a digit (a read-back) stays in the browser too, since
+    // ElevenLabs never receives digits. The Worker enforces the same rule.
     const fetchTts = deps.fetchTts;
     const AudioCtor = win.Audio;
     const urls = win.URL;
     const neuralReady = fetchTts !== undefined && AudioCtor !== undefined && urls !== undefined;
     const isNeural = (line: ScriptLine): boolean =>
-      neuralReady && line.role === 'machine' && appLang(line.lang) === 'en';
+      neuralReady &&
+      line.role === 'machine' &&
+      (ttsLang(line.lang) === 'en' || !/\d/u.test(line.text));
 
     const blobs = new Map<number, Promise<Blob | null>>();
     const controllers = new Set<AbortController>();
@@ -386,13 +398,13 @@ export function createTapeSound(win: TapeSoundWindow, deps: TapeSoundDeps = {}):
       teardownRun = () => {};
     };
 
-    const fetchBlob = async (text: string): Promise<Blob | null> => {
+    const fetchBlob = async (text: string, lang: TtsLang): Promise<Blob | null> => {
       if (fetchTts === undefined) return null;
       const controller = new AbortController();
       controllers.add(controller);
       const timer = setTimeout(() => controller.abort(), TTS_TIMEOUT_MS);
       try {
-        const res = await fetchTts(text, 'en', controller.signal);
+        const res = await fetchTts(text, lang, controller.signal);
         if (!res.ok || res.status === 204) return null;
         const blob = await res.blob();
         return blob.size > 0 ? blob : null;
@@ -404,13 +416,13 @@ export function createTapeSound(win: TapeSoundWindow, deps: TapeSoundDeps = {}):
       }
     };
 
-    // One request per line, started early: the next English machine line is fetched while the
+    // One request per line, started early: the next neural machine line is fetched while the
     // current line plays, so the gap between lines stays short.
     const blobFor = (index: number): Promise<Blob | null> => {
       const hit = blobs.get(index);
       if (hit !== undefined) return hit;
       const line = queue[index];
-      const p = line !== undefined && isNeural(line) ? fetchBlob(line.text) : Promise.resolve(null);
+      const p = line !== undefined && isNeural(line) ? fetchBlob(line.text, ttsLang(line.lang)) : Promise.resolve(null);
       blobs.set(index, p);
       return p;
     };

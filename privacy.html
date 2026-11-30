@@ -16,8 +16,10 @@
       src/call/styles/. Until they land, all three sections show one after another.
 
       The text states the facts of privacy.md and nothing more: who runs the line, machine, audio
-      not stored, text for the owner only, the confirmed callback number, no third parties, no
-      cookies or analytics, retention. It says nothing about the device match, because
+      not stored, text for the owner only, the confirmed callback number, no caller data to third
+      parties, the machine's own lines voiced by ElevenLabs (ru, tg) and Cloudflare Workers AI
+      (en), no cookies or analytics, retention. The Tajik section spells the service names in
+      Cyrillic, because the Tajik test allows no Latin letters. TODO(native review): those spellings. It says nothing about the device match, because
       DEVICE_ID_ENABLED is false (US-06). It never describes any voice recognition.
     -->
     <link rel="stylesheet" href="/src/call/styles/tokens.css" />
@@ -43,7 +45,8 @@
             <li>Your voice is sent to the service for transcription and discarded. No audio is stored.</li>
             <li>What you say is kept as text, and only the owner can read it.</li>
             <li>If you give a callback number and confirm it, the owner keeps that number.</li>
-            <li>Nothing is sent to third parties. The text stays in the owner's own account.</li>
+            <li>Your voice, your words and your number are not sent to third parties. The text stays in the owner's own account.</li>
+            <li>The machine's own spoken lines (never your voice, your words or any number) are sent to ElevenLabs to make the Russian and Tajik voice. English lines are voiced by Cloudflare Workers AI.</li>
             <li>There are no cookies and no analytics on this page.</li>
             <li>The text is deleted automatically after {{RETENTION_DAYS}} days.</li>
           </ul>
@@ -63,7 +66,8 @@
             <li>Ваш голос отправляется на расшифровку и сразу удаляется. Аудио не сохраняется.</li>
             <li>То, что вы говорите, хранится как текст. Текст видит только владелец линии.</li>
             <li>Если вы назвали номер для обратного звонка и подтвердили его, владелец сохраняет этот номер.</li>
-            <li>Ничего не передаётся третьим лицам. Текст остаётся в аккаунте самого владельца.</li>
+            <li>Ваш голос, ваши слова и ваш номер не передаются третьим лицам. Текст остаётся в аккаунте самого владельца.</li>
+            <li>Собственные реплики автоответчика (никогда не ваш голос, не ваши слова и не какой-либо номер) отправляются в ElevenLabs, чтобы получить русский и таджикский голос. Английские реплики озвучивает Cloudflare Workers AI.</li>
             <li>На этой странице нет куки и нет аналитики.</li>
             <li>Текст удаляется автоматически через {{RETENTION_DAYS}} дн.</li>
           </ul>
@@ -84,7 +88,8 @@
             <li>Овози шумо барои ба матн табдил додан фиристода мешавад ва фавран нест карда мешавад. Аудио нигоҳ дошта намешавад.</li>
             <li>Суханони шумо ҳамчун матн нигоҳ дошта мешаванд. Матнро танҳо соҳиби хат мебинад.</li>
             <li>Агар шумо рақами занги бозгаштро гӯед ва тасдиқ кунед, соҳиби хат ин рақамро нигоҳ медорад.</li>
-            <li>Ба шахси сеюм чизе фиристода намешавад. Матн дар ҳисоби худи соҳиби хат мемонад.</li>
+            <li>Овози шумо, суханони шумо ва рақами шумо ба шахси сеюм фиристода намешавад. Матн дар ҳисоби худи соҳиби хат мемонад.</li>
+            <li>Ҷумлаҳои худи посухгӯ (на овози шумо, на суханони шумо ва на ягон рақам) барои овози русӣ ва тоҷикӣ ба «Илевен Лабс» фиристода мешаванд. Ҷумлаҳои англисиро «Клаудфлер Воркерс Эй Ай» бо овоз мекунад.</li>
             <li>Дар ин саҳифа куки нест ва таҳлил нест.</li>
             <li>Матн пас аз {{RETENTION_DAYS}} рӯз худкор нест карда мешавад.</li>
           </ul>

@@ -70,8 +70,12 @@ interface RigOptions {
   readonly pending?: boolean;
   /** Makes `synth.speak` throw. */
   readonly speakThrows?: boolean;
-  /** Turns the neural English path on. Without it the env has no `fetchTts` or `createAudio`. */
-  readonly neural?: (text: string, lang: 'en', signal: AbortSignal) => Promise<TtsReplyFake>;
+  /** Turns the neural path on. Without it the env has no `fetchTts` or `createAudio`. */
+  readonly neural?: (
+    text: string,
+    lang: 'en' | 'ru',
+    signal: AbortSignal,
+  ) => Promise<TtsReplyFake>;
 }
 
 interface TtsReplyFake {
@@ -797,21 +801,93 @@ describe('neural English line', () => {
     expect(h.errors).toBe(0);
   });
 
-  it('never calls fetchTts for a Russian line', async () => {
-    let fetches = 0;
+  // Replaced on purpose: this test used to assert that a Russian line never calls fetchTts.
+  // Every language now asks /api/call/tts first, so the two tests below replace it.
+  it('asks fetchTts with lang ru and plays the audio on a 200 answer for a Russian line', async () => {
+    const calls: { text: string; lang: string }[] = [];
     const rig = makeRig({
-      neural: () => {
-        fetches += 1;
+      neural: (text, lang) => {
+        calls.push({ text, lang });
         return okReply();
       },
     });
-    rig.port.speak(plan({ text: 'Кто звонит?', bcp47: 'ru-RU' }), handlers());
+    const h = handlers();
+    rig.port.speak(plan({ text: 'Кто звонит?', bcp47: 'ru-RU' }), h);
     await settleNeural();
 
-    expect(fetches).toBe(0);
+    expect(calls).toEqual([{ text: 'Кто звонит?', lang: 'ru' }]);
+    expect(rig.audio.blobs).toHaveLength(1);
+    expect(rig.audio.plays).toBe(1);
+    expect(rig.log).not.toContain('speak');
+    expect(rig.spoken).toHaveLength(0);
+
+    rig.audio.onplaying?.();
+    rig.audio.onended?.();
+    expect(h.ends).toBe(1);
+    expect(h.errors).toBe(0);
+    expect(rig.spoken).toHaveLength(0);
+  });
+
+  it('falls back to speechSynthesis on a 204 answer for a Russian line', async () => {
+    const calls: string[] = [];
+    const rig = makeRig({
+      voices: [EN, RU],
+      neural: (_text, lang) => {
+        calls.push(lang);
+        return Promise.resolve({ status: 204, blob: () => Promise.resolve(new Blob([])) });
+      },
+    });
+    const h = handlers();
+    rig.port.speak(
+      plan({
+        text: 'Кто звонит?',
+        bcp47: 'ru-RU',
+        voice: { name: 'Milena', lang: 'ru-RU', localService: true, isDefault: false },
+      }),
+      h,
+    );
+    await settleNeural();
+
+    expect(calls).toEqual(['ru']);
+    expect(rig.audio.plays).toBe(0);
+    expect(rig.audio.blobs).toHaveLength(0);
+    expect(rig.spoken).toHaveLength(1);
+    expect(rig.spoken[0]?.text).toBe('Кто звонит?');
+    expect(rig.spoken[0]?.lang).toBe('ru-RU');
+    expect(rig.spoken[0]?.voice).toBe(RU);
+    expect(h.errors).toBe(0);
+
+    rig.spoken[0]?.onstart?.();
+    rig.spoken[0]?.onend?.();
+    expect(h.ends).toBe(1);
+    expect(h.errors).toBe(0);
+  });
+
+  it('falls back to speechSynthesis when the Russian request rejects', async () => {
+    const rig = makeRig({ neural: () => Promise.reject(new Error('network')) });
+    const h = handlers();
+    rig.port.speak(plan({ text: 'Кто звонит?', bcp47: 'ru-RU' }), h);
+    await settleNeural();
+
     expect(rig.audio.plays).toBe(0);
     expect(rig.spoken).toHaveLength(1);
     expect(rig.spoken[0]?.lang).toBe('ru-RU');
+    expect(h.errors).toBe(0);
+  });
+
+  it('waits 4000 ms for an English line and 8000 ms for a Russian line before falling back', () => {
+    const pending = (): Promise<TtsReplyFake> => new Promise<TtsReplyFake>(() => undefined);
+    const en = makeRig({ neural: pending });
+    en.port.speak(plan(), handlers());
+    expect(en.timers[0]?.ms).toBe(4000);
+
+    const ru = makeRig({ neural: pending });
+    ru.port.speak(plan({ text: 'Кто звонит?', bcp47: 'ru-RU' }), handlers());
+    expect(ru.timers[0]?.ms).toBe(8000);
+
+    ru.fireTimer(0);
+    expect(ru.spoken).toHaveLength(1);
+    expect(ru.spoken[0]?.lang).toBe('ru-RU');
   });
 
   it('cancel during audio stops it, reports one error and does not fall back', async () => {

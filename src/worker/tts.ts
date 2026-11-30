@@ -1,5 +1,6 @@
-// Neural voice for English machine lines. Russian and Tajik keep the browser
-// voice, and any failure here returns null so the caller falls back to it and
+// Neural voice for machine lines. English uses Workers AI Aura. Russian and Tajik
+// use ElevenLabs (tts-eleven.ts) when a key is set. Any failure here returns
+// null so the caller falls back to the browser voice and
 // the call never goes silent. The text is caller-independent machine copy, but
 // it is still never logged (privacy.md section 3).
 
@@ -7,6 +8,7 @@ import { utcDay } from './budget';
 import { addNeurons, markQuotaHit, readBudget } from './db/usage';
 import { isQuotaError } from './ai-errors';
 import type { Log } from './log';
+import { elevenSynthesize, ELEVEN_MODEL, ELEVEN_VOICE_ID } from './tts-eleven';
 
 export const TTS_MODEL = '@cf/deepgram/aura-2-en';
 export const TTS_SPEAKER = 'luna';
@@ -70,6 +72,9 @@ export interface TtsDeps {
   readonly cache?: Cache;
   // The site's own origin. The cache key lives under it, so the Worker names no other host.
   readonly cacheOrigin: string;
+  // Both needed for ru and tg. Without them those lines return null.
+  readonly elevenKey?: string;
+  readonly elevenFetch?: typeof fetch;
 }
 
 async function sha256Hex(input: string): Promise<string> {
@@ -109,12 +114,69 @@ async function readAudio(result: unknown): Promise<ArrayBuffer | null> {
   return bytes;
 }
 
+// Any Unicode decimal digit. A line with one (a number read-back, a code) never
+// leaves for ElevenLabs: the browser voice speaks it (privacy.md).
+const HAS_DIGIT = /\p{Nd}/u;
+
+// The provider, voice and model are part of the key, so Aura and ElevenLabs
+// audio never mix. The Aura key keeps its old shape, so cached lines stay valid.
+async function elevenCacheKey(text: string, origin: string): Promise<Request> {
+  const hash = await sha256Hex(`elevenlabs\n${ELEVEN_VOICE_ID}\n${ELEVEN_MODEL}\n${text}`);
+  return new Request(new URL(`/__tts-cache/${hash}`, origin).toString());
+}
+
+// Russian and Tajik (read with the Russian voice). Only the machine's own line
+// is sent. The Workers AI Neuron budget is not touched: ElevenLabs has its own
+// quota, and every failure (quota, 401, 429, timeout) becomes null so the
+// browser voice takes over.
+async function synthesizeEleven(deps: TtsDeps, text: string): Promise<Response | null> {
+  const { elevenKey, elevenFetch } = deps;
+  if (elevenKey === undefined || elevenKey === '' || elevenFetch === undefined) return null;
+  if (HAS_DIGIT.test(text)) {
+    deps.log('tts_eleven_digit_skipped');
+    return null;
+  }
+
+  const cache = deps.cache ?? (caches as unknown as { readonly default: Cache }).default;
+  const key = await elevenCacheKey(text, deps.cacheOrigin);
+
+  const hit = await cache.match(key);
+  if (hit !== undefined) {
+    deps.log('tts_cache_hit');
+    return hit;
+  }
+
+  const bytes = await elevenSynthesize(elevenFetch, elevenKey, text);
+  if (bytes === null) {
+    deps.log('tts_eleven_failed');
+    return null;
+  }
+
+  const response = audioResponse(bytes);
+  deps.waitUntil(cache.put(key, response.clone()).catch(() => undefined));
+  deps.log('tts_eleven_synthesized');
+  return response;
+}
+
 /**
- * Synthesises one English line. Returns an audio/mpeg response, or null when the
- * caller should use the browser voice (budget spent, model error, bad output).
- * Never throws.
+ * Synthesises one machine line. `lang` defaults to 'en' so existing two-argument
+ * callers keep working. Returns an audio/mpeg response, or null when the caller
+ * should use the browser voice (budget spent, model error, bad output, no
+ * ElevenLabs key, a digit in a ru or tg line). Never throws.
  */
-export async function synthesize(deps: TtsDeps, text: string): Promise<Response | null> {
+export async function synthesize(
+  deps: TtsDeps,
+  text: string,
+  lang: TtsLang = 'en',
+): Promise<Response | null> {
+  if (lang !== 'en') {
+    try {
+      return await synthesizeEleven(deps, text);
+    } catch {
+      deps.log('tts_error');
+      return null;
+    }
+  }
   try {
     const cache = deps.cache ?? (caches as unknown as { readonly default: Cache }).default;
     const key = await cacheKey(text, deps.cacheOrigin);

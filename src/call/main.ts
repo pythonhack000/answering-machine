@@ -16,7 +16,7 @@ import { createClock } from './io/clock';
 import { createProbe } from './io/probe';
 import type { Ports } from './io/ports';
 import { createSpeechPort } from './io/speech-port';
-import type { AudioLike, NativeVoice, SynthLike, TtsReply, UtteranceLike } from './io/speech-port';
+import type { AudioLike, NativeVoice, SynthLike, TtsLang, TtsReply, UtteranceLike } from './io/speech-port';
 import type { Controller } from './ui/controller';
 import type { Lang } from '../core/types';
 import { checkSupport } from './model/support';
@@ -222,7 +222,7 @@ function boot(): void {
     createUtterance: (text: string): UtteranceLike => new SpeechSynthesisUtterance(text),
     setTimeout: clock.setTimeout,
     clearTimeout: clock.clearTimeout,
-    fetchTts: (text: string, lang: 'en', signal: AbortSignal): Promise<TtsReply> => {
+    fetchTts: (text: string, lang: TtsLang, signal: AbortSignal): Promise<TtsReply> => {
       const stage = controllerRef?.model().stage;
       // No live call, no token: the port falls back to the browser voice for this line.
       if (stage === undefined || stage.tag !== 'live') return Promise.reject(new Error('no live call'));

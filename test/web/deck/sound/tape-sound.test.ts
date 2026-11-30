@@ -490,3 +490,177 @@ describe('playScript', () => {
     expect(synth.spoken).toHaveLength(2);
   });
 });
+
+// Neural voice for machine lines. A Russian machine line asks fetchTts first: 200 with a body
+// plays the audio element, 204 (or any failure) falls back to the browser voice for that line.
+
+class FakeAudio {
+  static readonly instances: FakeAudio[] = [];
+  onplaying: (() => void) | null = null;
+  onended: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  src = '';
+  playbackRate = 1;
+  preservesPitch = true;
+  plays = 0;
+
+  constructor() {
+    FakeAudio.instances.push(this);
+  }
+
+  play(): Promise<void> {
+    this.plays += 1;
+    return Promise.resolve();
+  }
+
+  pause(): void {}
+
+  removeAttribute(_name: string): void {
+    this.src = '';
+  }
+}
+
+type TtsReplyFake = { ok: boolean; status: number; blob: () => Promise<Blob> };
+
+function audioReply(): TtsReplyFake {
+  return { ok: true, status: 200, blob: () => Promise.resolve(new Blob(['mp3'])) };
+}
+
+function noContentReply(): TtsReplyFake {
+  return { ok: true, status: 204, blob: () => Promise.resolve(new Blob([])) };
+}
+
+function neuralRig(reply: (text: string) => Promise<TtsReplyFake>): {
+  synth: FakeSynth;
+  sound: ReturnType<typeof createTapeSound>;
+  fetchTts: ReturnType<typeof vi.fn>;
+} {
+  FakeAudio.instances.length = 0;
+  const synth = new FakeSynth([DANIEL, SAMANTHA]);
+  const fetchTts = vi.fn((text: string, _lang: string, _signal: AbortSignal) => reply(text));
+  const win = {
+    speechSynthesis: synth,
+    SpeechSynthesisUtterance: FakeUtterance,
+    Audio: FakeAudio,
+    URL: { createObjectURL: () => 'blob:fake', revokeObjectURL: () => {} },
+  } as unknown as Parameters<typeof createTapeSound>[0];
+  const sound = createTapeSound(win, { fetchTts: fetchTts as unknown as NonNullable<Parameters<typeof createTapeSound>[1]>['fetchTts'] });
+  return { synth, sound, fetchTts };
+}
+
+const RU_MACHINE = { text: 'Кто звонит?', lang: 'ru-RU', role: 'machine' } as const;
+
+describe('playScript with a neural voice for Russian machine lines', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('asks fetchTts first for a Russian machine line, with the ru language and a signal', async () => {
+    const { synth, sound, fetchTts } = neuralRig(() => Promise.resolve(audioReply()));
+    sound.playScript([RU_MACHINE], { onDone: () => {} });
+    await vi.advanceTimersByTimeAsync(PAST_CANCEL_GAP_MS);
+    expect(fetchTts).toHaveBeenCalledTimes(1);
+    const [text, lang, signal] = fetchTts.mock.calls[0] ?? [];
+    expect(text).toBe(RU_MACHINE.text);
+    expect(lang).toBe('ru');
+    expect(signal).toBeInstanceOf(AbortSignal);
+    expect(synth.spoken).toHaveLength(0);
+  });
+
+  it('plays the audio on a 200 and does not use the browser voice', async () => {
+    const { synth, sound } = neuralRig(() => Promise.resolve(audioReply()));
+    sound.playScript([RU_MACHINE], { onDone: () => {} });
+    await vi.advanceTimersByTimeAsync(PAST_CANCEL_GAP_MS);
+    expect(FakeAudio.instances).toHaveLength(1);
+    expect(FakeAudio.instances[0]?.plays).toBe(1);
+    expect(FakeAudio.instances[0]?.src).toBe('blob:fake');
+    expect(synth.spoken).toHaveLength(0);
+  });
+
+  it('calls onDone once when the audio ends', async () => {
+    const { sound } = neuralRig(() => Promise.resolve(audioReply()));
+    let done = 0;
+    sound.playScript([RU_MACHINE], { onDone: () => { done += 1; } });
+    await vi.advanceTimersByTimeAsync(PAST_CANCEL_GAP_MS);
+    expect(done).toBe(0);
+    FakeAudio.instances[0]?.onplaying?.();
+    FakeAudio.instances[0]?.onended?.();
+    expect(done).toBe(1);
+  });
+
+  it('slows a possessed neural line', async () => {
+    const { sound } = neuralRig(() => Promise.resolve(audioReply()));
+    sound.playScript([RU_MACHINE], { possessed: true, onDone: () => {} });
+    await vi.advanceTimersByTimeAsync(PAST_CANCEL_GAP_MS);
+    expect(FakeAudio.instances[0]?.playbackRate).toBeLessThan(1);
+    expect(FakeAudio.instances[0]?.preservesPitch).toBe(false);
+  });
+
+  it('falls back to the browser voice for the same line on a 204, and plays no audio', async () => {
+    const { synth, sound, fetchTts } = neuralRig(() => Promise.resolve(noContentReply()));
+    sound.playScript([RU_MACHINE], { onDone: () => {} });
+    await vi.advanceTimersByTimeAsync(PAST_CANCEL_GAP_MS);
+    expect(fetchTts).toHaveBeenCalledTimes(1);
+    expect(synth.spoken.map((u) => u.text)).toEqual([RU_MACHINE.text]);
+    expect(synth.last().lang.toLowerCase().startsWith('ru')).toBe(true);
+    expect(FakeAudio.instances.every((a) => a.plays === 0)).toBe(true);
+  });
+
+  it('after a 204 fallback, the line ends normally and onDone is called once', async () => {
+    const { synth, sound } = neuralRig(() => Promise.resolve(noContentReply()));
+    let done = 0;
+    sound.playScript([RU_MACHINE], { onDone: () => { done += 1; } });
+    await vi.advanceTimersByTimeAsync(PAST_CANCEL_GAP_MS);
+    synth.finish();
+    expect(done).toBe(1);
+  });
+
+  it('falls back to the browser voice when fetchTts rejects', async () => {
+    const { synth, sound } = neuralRig(() => Promise.reject(new Error('network')));
+    sound.playScript([RU_MACHINE], { onDone: () => {} });
+    await vi.advanceTimersByTimeAsync(PAST_CANCEL_GAP_MS);
+    expect(synth.spoken.map((u) => u.text)).toEqual([RU_MACHINE.text]);
+  });
+
+  it('falls back when the reply is a 200 with an empty body', async () => {
+    const { synth, sound } = neuralRig(() => Promise.resolve({ ...noContentReply(), status: 200 }));
+    sound.playScript([RU_MACHINE], { onDone: () => {} });
+    await vi.advanceTimersByTimeAsync(PAST_CANCEL_GAP_MS);
+    expect(synth.spoken.map((u) => u.text)).toEqual([RU_MACHINE.text]);
+  });
+
+  it('never sends caller lines to fetchTts', async () => {
+    const { synth, sound, fetchTts } = neuralRig(() => Promise.resolve(audioReply()));
+    sound.playScript([{ text: 'Меня зовут Азиз.', lang: 'ru-RU', role: 'caller' }], { onDone: () => {} });
+    await vi.advanceTimersByTimeAsync(PAST_CANCEL_GAP_MS);
+    expect(fetchTts).not.toHaveBeenCalled();
+    expect(synth.spoken).toHaveLength(1);
+  });
+
+  it('keeps a Russian machine line with a digit in the browser voice', async () => {
+    const { synth, sound, fetchTts } = neuralRig(() => Promise.resolve(audioReply()));
+    sound.playScript([{ text: 'Я услышал: 5 5 5. Верно?', lang: 'ru-RU', role: 'machine' }], { onDone: () => {} });
+    await vi.advanceTimersByTimeAsync(PAST_CANCEL_GAP_MS);
+    expect(fetchTts).not.toHaveBeenCalled();
+    expect(synth.spoken).toHaveLength(1);
+  });
+
+  it('mixes sources in order: audio for a 200 line, browser voice after a 204 line', async () => {
+    const second = { text: 'О чём речь?', lang: 'ru-RU', role: 'machine' } as const;
+    // Lines may be fetched ahead of time, so the answer follows the text, not the call order.
+    const { synth, sound, fetchTts } = neuralRig((text: string) =>
+      Promise.resolve(text === second.text ? noContentReply() : audioReply()),
+    );
+    sound.playScript([RU_MACHINE, second], { onDone: () => {} });
+    await vi.advanceTimersByTimeAsync(PAST_CANCEL_GAP_MS);
+    expect(synth.spoken).toHaveLength(0);
+    FakeAudio.instances[0]?.onplaying?.();
+    FakeAudio.instances[0]?.onended?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchTts).toHaveBeenCalledTimes(2);
+    expect(synth.spoken.map((u) => u.text)).toEqual([second.text]);
+  });
+});

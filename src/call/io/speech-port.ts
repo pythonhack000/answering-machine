@@ -63,16 +63,28 @@ export interface SpeechEnv {
   setTimeout(fn: () => void, ms: number): number;
   clearTimeout(id: number): void;
   /**
-   * Neural English voice. POSTs `{ text, lang }` to /api/call/tts with the call token.
+   * Neural voice for the machine's own lines in any language. POSTs `{ text, lang }` to
+   * /api/call/tts with the call token. The server answers 200 with audio, or 204 or an error
+   * when it will not voice the line (a line with a digit, quota, timeout). Either way the
+   * browser voice takes over. Tajik lines are sent as 'ru' because a Russian voice reads them.
    * Both neural fields are optional: without them every line uses speechSynthesis.
    */
-  readonly fetchTts?: (text: string, lang: 'en', signal: AbortSignal) => Promise<TtsReply>;
+  readonly fetchTts?: (text: string, lang: TtsLang, signal: AbortSignal) => Promise<TtsReply>;
   /** One element, created on first use (inside the Call tap when `unlock` runs). */
   readonly createAudio?: () => AudioLike;
 }
 
+/** Language sent to /api/call/tts. */
+export type TtsLang = 'en' | 'ru';
+
 /** Fetch plus 'playing' must finish within this, else the line falls back to the browser voice. */
 export const NEURAL_START_MS = 4000;
+
+/**
+ * Russian lines go through ElevenLabs, which the Worker gives up on after 6 s. The page waits
+ * longer than that, so the Worker's 204 arrives first and a slow line is not cut off twice.
+ */
+export const NEURAL_START_RU_MS = 8000;
 
 function toInfo(v: NativeVoice): VoiceInfo {
   return { name: v.name, lang: v.lang, localService: v.localService, isDefault: v.default };
@@ -323,12 +335,14 @@ export function createSpeechPort(env: SpeechEnv): SpeechPort {
       handlers.onEnd();
     };
 
+    // Tajik is read by a Russian voice (ru-RU), so it asks for 'ru' too.
+    const lang: TtsLang = plan.bcp47 === 'en-US' ? 'en' : 'ru';
     stopCurrent = stop;
-    timer = env.setTimeout(fail, NEURAL_START_MS);
+    timer = env.setTimeout(fail, lang === 'en' ? NEURAL_START_MS : NEURAL_START_RU_MS);
 
     void (async (): Promise<void> => {
       try {
-        const reply = await fetchTts(plan.text, 'en', controller.signal);
+        const reply = await fetchTts(plan.text, lang, controller.signal);
         if (done) return;
         if (reply.status !== 200) {
           fail();
@@ -421,8 +435,8 @@ export function createSpeechPort(env: SpeechEnv): SpeechPort {
         // A new line replaces any neural line still playing, as it does for synthesis.
         stopNeural();
         clearDeferred(true);
-        // Only English lines are neural. Tajik is read by a Russian voice (ru-RU) and stays here.
-        if (plan.bcp47 === 'en-US' && env.fetchTts !== undefined && env.createAudio !== undefined) {
+        // Every line asks for neural audio. A 204 or any failure falls back to speechSynthesis.
+        if (env.fetchTts !== undefined && env.createAudio !== undefined) {
           speakNeural(plan, handlers, env.fetchTts);
           return;
         }
