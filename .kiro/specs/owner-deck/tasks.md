@@ -106,7 +106,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - `looksLikeUrlOrPhone`, used only to decide not to linkify
     - _Requirements: 4.10_
 
-  - [ ] 3.11 D21 (test) Write `test/web/deck/view/slip.property.test.ts`
+  - [x] 3.11 D21 (test) Write `test/web/deck/view/slip.property.test.ts`
     - **Property 5: Slip view totality and non-empty core lines**
     - **Property 6: `tel:` href only for valid E.164-shaped numbers**
     - **Property 7: Call-back action presence matches its exact conditions**
