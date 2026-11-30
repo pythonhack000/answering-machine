@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Privacy · Answering machine</title>
+    <!--
+      Static privacy page (US-23.9, privacy.md section 1). No script, no inline style, same sheets
+      and fonts as the call page. The language is chosen with :target (#en, #ru, #tg) and the
+      links between languages are plain anchors. The retention number is the placeholder
+      {{RETENTION_DAYS}}. The build replaces it from src/shared/retention.ts (P100, P112). Do not
+      write the number here.
+
+      The :target rules that show one section at a time must live in a linked sheet under
+      src/call/styles/. Until they land, all three sections show one after another.
+
+      The text states the facts of privacy.md and nothing more: who runs the line, machine, audio
+      not stored, text for the owner only, the confirmed callback number, no third parties, no
+      cookies or analytics, retention. It says nothing about the device match, because
+      DEVICE_ID_ENABLED is false (US-06). It never describes any voice recognition.
+    -->
+    <link rel="stylesheet" href="/src/call/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/call/styles/fonts.css" />
+    <link rel="stylesheet" href="/src/call/styles/base.css" />
+    <link rel="stylesheet" href="/src/call/styles/machine.css" />
+    <link rel="stylesheet" href="/src/call/styles/controls.css" />
+    <link rel="stylesheet" href="/src/call/styles/motion.css" />
+  </head>
+  <body>
+    <main class="stage">
+      <div class="phone">
+        <section id="en" lang="en">
+          <h1 class="say">Privacy</h1>
+          <p class="sub">
+            <a href="#en">English</a> · <a href="#ru">Русский</a> · <a href="#tg">Тоҷикӣ</a>
+          </p>
+          <p class="notice">
+            This line is run by the owner who gave you the link. You are talking to an automated
+            answering machine.
+          </p>
+          <ul>
+            <li>Your voice is sent to the service for transcription and discarded. No audio is stored.</li>
+            <li>What you say is kept as text, and only the owner can read it.</li>
+            <li>If you give a callback number and confirm it, the owner keeps that number.</li>
+            <li>Nothing is sent to third parties. The text stays in the owner's own account.</li>
+            <li>There are no cookies and no analytics on this page.</li>
+            <li>The text is deleted automatically after {{RETENTION_DAYS}} days.</li>
+          </ul>
+          <p class="sub"><a href="/">Back to the call page</a></p>
+        </section>
+
+        <!-- TODO(native review): Russian text below was written without a native speaker. -->
+        <section id="ru" lang="ru">
+          <h1 class="say">Конфиденциальность</h1>
+          <p class="sub">
+            <a href="#en">English</a> · <a href="#ru">Русский</a> · <a href="#tg">Тоҷикӣ</a>
+          </p>
+          <p class="notice">
+            Эту линию ведёт владелец, который дал вам ссылку. Вы говорите с автоответчиком.
+          </p>
+          <ul>
+            <li>Ваш голос отправляется на расшифровку и сразу удаляется. Аудио не сохраняется.</li>
+            <li>То, что вы говорите, хранится как текст. Текст видит только владелец линии.</li>
+            <li>Если вы назвали номер для обратного звонка и подтвердили его, владелец сохраняет этот номер.</li>
+            <li>Ничего не передаётся третьим лицам. Текст остаётся в аккаунте самого владельца.</li>
+            <li>На этой странице нет куки и нет аналитики.</li>
+            <li>Текст удаляется автоматически через {{RETENTION_DAYS}} дн.</li>
+          </ul>
+          <p class="sub"><a href="/">Назад к странице звонка</a></p>
+        </section>
+
+        <!-- TODO(native review): Tajik text below was written without a native speaker. -->
+        <section id="tg" lang="tg">
+          <h1 class="say">Махфияти маълумот</h1>
+          <p class="sub">
+            <a href="#en">Англисӣ</a> · <a href="#ru">Русӣ</a> · <a href="#tg">Тоҷикӣ</a>
+          </p>
+          <p class="notice">
+            Ин хатро соҳиби хат, ки ба шумо истинод дод, идора мекунад. Шумо бо посухгӯи автоматӣ
+            гап мезанед.
+          </p>
+          <ul>
+            <li>Овози шумо барои ба матн табдил додан фиристода мешавад ва фавран нест карда мешавад. Аудио нигоҳ дошта намешавад.</li>
+            <li>Суханони шумо ҳамчун матн нигоҳ дошта мешаванд. Матнро танҳо соҳиби хат мебинад.</li>
+            <li>Агар шумо рақами занги бозгаштро гӯед ва тасдиқ кунед, соҳиби хат ин рақамро нигоҳ медорад.</li>
+            <li>Ба шахси сеюм чизе фиристода намешавад. Матн дар ҳисоби худи соҳиби хат мемонад.</li>
+            <li>Дар ин саҳифа куки нест ва таҳлил нест.</li>
+            <li>Матн пас аз {{RETENTION_DAYS}} рӯз худкор нест карда мешавад.</li>
+          </ul>
+          <p class="sub"><a href="/">Ба саҳифаи занг баргаштан</a></p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
