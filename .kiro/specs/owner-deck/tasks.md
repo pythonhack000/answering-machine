@@ -167,7 +167,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Valid and invalid JSON for each response type, including missing fields and wrong types
     - _Requirements: 15.4_
 
-  - [ ] 4.2 D34 (impl) Write `src/web/deck/api/validate.ts`
+  - [x] 4.2 D34 (impl) Write `src/web/deck/api/validate.ts`
     - One small hand-written validator per response type, no runtime schema library
     - _Requirements: 15.4_
 
