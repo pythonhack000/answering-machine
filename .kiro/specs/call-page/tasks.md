@@ -136,7 +136,7 @@ Deviations from `design.md`, all small and made to keep one file per task:
 - [x] **P81** `test/call/device-id.test.ts` (test). With `DEVICE_ID_ENABLED` false: no storage read or write and no id. With it injected as true: 22 characters from `[A-Za-z0-9_-]`, 16 random bytes, created only on first use, reused from storage, and a throwing storage gives no id and no error. Refs: US-06, C-4.
 - [x] **P82** `src/call/io/device-id.ts` (impl). `getDeviceId(env)`. The only file allowed to touch storage. Makes P81 green.
 - [x] **P83** `src/call/io/clock.ts` (impl, one adapter). `now`, `setTimeout`, `clearTimeout` over `performance.now` and `window`. Exercised by P86 (fake clock) and `tsc`.
-- [ ] **P84** `src/call/io/probe.ts` (impl, one adapter). Builds the `Probe` from `window` and `navigator`. Exercised by `tsc`, P36 (the logic) and the checklist.
+- [x] **P84** `src/call/io/probe.ts` (impl, one adapter). Builds the `Probe` from `window` and `navigator`. Exercised by `tsc`, P36 (the logic) and the checklist.
 - **Gate 6:** vitest green, typecheck green.
 
 ## Phase 7: shell
