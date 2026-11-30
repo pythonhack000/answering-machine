@@ -10,6 +10,8 @@ import type { Result } from '../../../core';
 import type { PutCallerRequest } from '../../../shared/api';
 import { renderSay, t } from '../../../shared/i18n/index';
 import type { I18nKey } from '../../../shared/i18n/index';
+import { PAGES } from '../../../shared/pages';
+import { ghostStack } from '../view/ghosts';
 import type { ApiClient, ApiError } from '../api/client';
 import type { CallerRecord, Lang, Settings, TrackDetail, TrackSummary } from '../api/types';
 import type { TapeSound } from '../sound/tape-sound';
@@ -105,6 +107,48 @@ function h<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+// A styled element: class names from the stylesheets (docs/design/deck.html), plus the
+// `data-role` hook the tests and view modules use. Text only ever goes through `setText`.
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className: string,
+  role?: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
+  const node = h(tag, role, text);
+  if (className !== '') node.className = className;
+  return node;
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+// The chewed tape from the design file. Hidden by CSS until a SCAM track is selected.
+function chewedTape(): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'chew');
+  svg.setAttribute('viewBox', '0 0 330 80');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('d', 'M0 10 C 40 60, 80 -10, 120 40 S 200 80, 240 20 S 300 70, 330 30');
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', '#3a2a1a');
+  path.setAttribute('stroke-width', '5');
+  path.setAttribute('stroke-linecap', 'round');
+  svg.append(path);
+  return svg;
+}
+
+const childElements = (parent: Element): HTMLElement[] =>
+  Array.from(parent.children).filter((c): c is HTMLElement => c instanceof HTMLElement);
+
+const DYMO_MODIFIER = {
+  REAL: 'dymo--real',
+  SALES: 'dymo--sales',
+  SCAM: 'dymo--scam',
+  UNCLASSIFIED: 'dymo--unsorted',
+} as const;
+
 // The voice for Tajik is a Russian one (12.6).
 const voiceLang = (lang: Lang): string => (lang === 'tg' ? 'ru' : lang);
 
@@ -189,6 +233,7 @@ export function createDeckShell(deps: DeckShellDeps): DeckShell {
     stopPlayback();
     stopTimers();
     doc.body.dataset['state'] = 'real';
+    root.classList.remove('desk');
     gate?.hide();
     gate = createPinGate({
       root,
@@ -495,7 +540,7 @@ export function createDeckShell(deps: DeckShellDeps): DeckShell {
   // ---- layout and render --------------------------------------------------------------------
 
   function key(action: string, label: I18nKey, onTap: () => void, toggle = false): HTMLButtonElement {
-    const k = h('button', undefined, look(label));
+    const k = el('button', 'key', undefined, look(label));
     k.type = 'button';
     k.dataset['action'] = action;
     if (toggle) k.setAttribute('aria-pressed', 'false');
@@ -506,12 +551,214 @@ export function createDeckShell(deps: DeckShellDeps): DeckShell {
     return k;
   }
 
+  // ---- styling hooks for the view modules -----------------------------------------------
+  // The Tape_Index and the Slip write data-role hooks only. These two functions add the class
+  // names and the few wrapper elements the stylesheets expect, after every render. They move
+  // existing nodes (listeners and text stay) and write text only through `setText`.
+
+  function dymoClass(track: TrackSummary | undefined): string {
+    if (track === undefined || track.brief === null) return 'dymo--sorting';
+    if (track.status === 'live') return 'dymo--live';
+    return DYMO_MODIFIER[track.brief.kind];
+  }
+
+  function styleTape(region: HTMLElement): void {
+    const group = region.querySelector<HTMLElement>('[role="group"]');
+    group?.classList.add('filters');
+    group?.querySelectorAll('button').forEach((b) => b.classList.add('key'));
+    const list = region.querySelector<HTMLElement>('[data-role="list"]');
+    if (list === null) return;
+    list.classList.add('tracks');
+    const byId = new Map(s.tracks.map((x) => [x.id, x]));
+
+    for (const row of childElements(list)) {
+      const button = row.querySelector<HTMLElement>('button[data-track-id]');
+      if (button === null) continue;
+      const track = byId.get(button.dataset['trackId'] ?? '');
+      const kids = childElements(button);
+      const label = kids.find((p) => p.dataset['role'] === 'label');
+      const time = kids.find((p) => p.dataset['role'] === 'time');
+      const who = el('span', 'track__who');
+      for (const part of kids) {
+        if (part === label || part === time) continue;
+        const role = part.dataset['role'];
+        if (role === 'summary' || role === 'call-count' || role === 'repeat') part.classList.add('track__line');
+        if (role === 'caller' && track !== undefined) {
+          const named = pickCallerName(
+            track.caller?.name ?? null,
+            track.brief?.callerName ?? null,
+            look('deck_unknown_caller'),
+          );
+          if (named.heard) part.classList.add('track__heard');
+        }
+        if (part.dataset['marker'] === 'unread') {
+          // A filled diamond for the eye; the word stays for assistive technology.
+          const diamond = el('span', 'track__unread');
+          diamond.setAttribute('aria-hidden', 'true');
+          part.classList.add('sr-only');
+          who.append(diamond);
+        }
+        who.append(part);
+      }
+      label?.classList.add('dymo', dymoClass(track));
+      time?.classList.add('track__time');
+      button.classList.add('track');
+      button.dataset['read'] = button.querySelector('[data-marker="unread"]') === null ? 'true' : 'false';
+      button.replaceChildren(...[label, who, time].filter((n): n is HTMLElement => n !== undefined));
+
+      const ghosts = Array.from(row.querySelectorAll<HTMLElement>('button[data-ghost-id]'));
+      if (ghosts.length > 0) row.classList.add('ghost-stack');
+      ghosts.forEach((ghost, i) => {
+        ghost.classList.add('ghost');
+        ghost.dataset['depth'] = String(Math.min(i + 1, 5));
+        const words = el('span', 'sr-only', undefined, ghost.textContent ?? '');
+        ghost.replaceChildren(words);
+      });
+    }
+
+    // Everything after the list (loading line, empty line, More tape) joins the list as items.
+    for (const extra of childElements(region)) {
+      if (extra === group || extra === list) continue;
+      const item = document.createElement('li');
+      if (extra.dataset['action'] === 'more') extra.classList.add('key', 'tracks__more');
+      else extra.classList.add('tracks__empty');
+      list.append(item);
+      item.append(extra);
+    }
+  }
+
+  function ghostLayer(count: number): HTMLElement {
+    const layer = el('div', 'ghosts');
+    layer.setAttribute('aria-hidden', 'true');
+    layer.dataset['count'] = String(count);
+    return layer;
+  }
+
+  function styleSlip(region: HTMLElement, ghostCount: number, fromHeard: boolean): void {
+    const layer = ghostLayer(ghostCount);
+
+    // The visible stamp sits in the ghost layer: slip.css makes every direct child of the slip
+    // `position: relative`, which would pull a direct-child stamp out of its corner. The
+    // original line stays as screen-reader text (17.3).
+    const stamp = region.querySelector<HTMLElement>('[data-role="stamp"]');
+    if (stamp !== null) {
+      layer.append(el('div', 'stamp', undefined, stamp.textContent ?? ''));
+      stamp.className = 'sr-only';
+    }
+
+    // From, Phone and Language become one definition list.
+    const rows = ['from', 'phone', 'language']
+      .map((r) => region.querySelector<HTMLElement>(`[data-role="${r}"]`))
+      .filter((v): v is HTMLElement => v !== null);
+    const first = rows[0]?.parentElement ?? null;
+    if (first !== null) {
+      const dl = document.createElement('dl');
+      for (const value of rows) {
+        const row = value.parentElement;
+        const dt = document.createElement('dt');
+        setText(dt, row?.firstElementChild?.textContent ?? '');
+        const dd = document.createElement('dd');
+        if (value.dataset['role'] === 'from' && fromHeard) value.classList.add('slip__heard');
+        dd.append(value);
+        dl.append(dt, dd);
+        if (row !== first) row?.remove();
+      }
+      first.replaceWith(dl);
+    }
+
+    region.querySelector('[data-role="reason"]')?.parentElement?.classList.add('reason');
+    region.querySelector('[data-role="message"]')?.classList.add('slip__message');
+    region.querySelector('[data-role="transcript-note"]')?.classList.add('slip__note');
+    region.querySelector('[data-role="transcript"]')?.classList.add('transcript');
+    region.querySelectorAll<HTMLElement>('[data-role="line"]').forEach((line) => {
+      line.classList.add('transcript__line');
+      line.dataset['side'] = line.dataset['speaker'] ?? 'caller';
+    });
+    region.querySelector('[data-action="transcript"]')?.classList.add('btn', 'btn--ghost');
+
+    // Ticks become spans (the stylesheet's `.ticks > span`); the on/off word stays for readers.
+    const tick = region.querySelector<HTMLElement>('[data-role="tick"]');
+    const list = tick?.parentElement ?? null;
+    if (list !== null) {
+      const box = el('div', 'ticks');
+      for (const item of childElements(list)) {
+        const span = document.createElement('span');
+        span.dataset['role'] = 'tick';
+        const on = item.dataset['on'] === 'true';
+        span.dataset['on'] = String(on);
+        if (on) span.className = 'on';
+        item.querySelector('[data-role="tick-state"]')?.classList.add('sr-only');
+        span.append(...Array.from(item.childNodes));
+        box.append(span);
+      }
+      list.replaceWith(box);
+    }
+
+    const actions = region.querySelector<HTMLElement>('[data-role="actions"]');
+    actions?.classList.add('slip__actions');
+    actions?.querySelectorAll<HTMLElement>('[data-action]').forEach((a) => {
+      a.classList.add('btn', a.dataset['action'] === 'call_back' ? 'btn--call' : 'btn--ghost');
+    });
+    actions?.querySelector('[data-role="callback-number"]')?.classList.add('btn__number');
+    region.querySelector('[data-role="status"]')?.classList.add('slip__status');
+
+    // The Haunt controls and lines share one dashed box.
+    const hauntRoles: Readonly<Record<string, string>> = {
+      'haunt-counter': 'haunt__counter',
+      'haunt-claimed-real': 'haunt__flag',
+      'haunt-pending': 'haunt__status',
+      'haunt-total': 'haunt__status',
+    };
+    const hauntParts = childElements(region).filter((c) => {
+      const role = c.dataset['role'] ?? '';
+      const action = c.dataset['action'] ?? '';
+      return role in hauntRoles || action === 'haunt_start' || action === 'haunt_stop';
+    });
+    if (hauntParts.length > 0) {
+      const box = el('div', 'haunt');
+      for (const part of hauntParts) {
+        const cls = hauntRoles[part.dataset['role'] ?? ''];
+        if (cls !== undefined) part.classList.add(cls);
+        else part.classList.add('btn', 'btn--ghost');
+        box.append(part);
+      }
+      region.append(box);
+    }
+
+    region.prepend(layer);
+  }
+
   function buildLayout(): void {
-    const counter = h('div', 'counter');
-    for (let i = 0; i < 3; i += 1) counter.append(h('span', 'digit'));
-    const header = h('div', 'header');
-    header.append(
-      counter,
+    // The counter: three digits, the LED and (for readers) the unread count.
+    const digits = el('div', 'counter__digits', 'counter');
+    for (let i = 0; i < 3; i += 1) digits.append(h('span', 'digit'));
+    const led = el('span', 'led');
+    led.setAttribute('aria-hidden', 'true');
+    const counter = el('div', 'counter');
+    counter.append(digits, led);
+
+    // The cassette: label, two reels and the chewed tape.
+    const tapeLabel = el('div', 'cassette__label', 'tape-label');
+    const cassette = el('div', 'cassette');
+    cassette.append(tapeLabel, el('div', 'reel'), el('div', 'reel'), chewedTape());
+    const window_ = el('div', 'window');
+    window_.append(cassette);
+    const top = el('div', 'machine__top');
+    top.append(window_, counter);
+
+    const keys = el('div', 'keys');
+    keys.append(
+      key('play', 'deck_play', play, true),
+      key('skip', 'deck_skip', skip),
+      key('erase', 'deck_erase', () => {
+        void erase();
+      }),
+    );
+    const keysAux = el('div', 'keys');
+    keysAux.append(
+      key('name_rule', 'deck_name_and_rule', () => {
+        if (s.selectedId !== null) openRule({});
+      }),
       key(
         'sound',
         'deck_sound',
@@ -533,26 +780,43 @@ export function createDeckShell(deps: DeckShellDeps): DeckShell {
         });
       }),
     );
-    const keys = h('div', 'keys');
-    keys.append(
-      key('play', 'deck_play', play, true),
-      key('skip', 'deck_skip', skip),
-      key('erase', 'deck_erase', () => {
-        void erase();
-      }),
-      key('name_rule', 'deck_name_and_rule', () => {
-        if (s.selectedId !== null) openRule({});
-      }),
-    );
-    parts['header'] = header;
+
+    parts['counter'] = digits;
+    parts['tape-label'] = tapeLabel;
     parts['keys'] = keys;
-    for (const name of ['error-line', 'playing', 'voice-note', 'playback-text', 'tape', 'slip', 'rule', 'callers', 'settings', 'check', 'live']) {
-      parts[name] = name === 'error-line' || name === 'voice-note' || name === 'playing' ? h('p', name) : h('div', name);
-    }
-    const order = ['header', 'error-line', 'keys', 'playing', 'voice-note', 'playback-text', 'tape', 'slip', 'rule', 'callers', 'settings', 'check', 'live'];
-    const region = (name: string): HTMLElement => parts[name] ?? h('div', name);
+    parts['keys-aux'] = keysAux;
+    parts['error-line'] = el('p', 'note', 'error-line');
+    parts['voice-note'] = el('p', 'note', 'voice-note');
+    parts['playing'] = el('p', 'note', 'playing');
+    parts['playback-text'] = el('div', 'note', 'playback-text');
+    parts['tape'] = h('div', 'tape');
+    parts['slip'] = el('section', 'slip', 'slip');
+    parts['rule'] = h('div', 'rule');
+    parts['callers'] = h('div', 'callers');
+    parts['settings'] = h('div', 'settings');
+    parts['check'] = h('div', 'check');
+    parts['live'] = el('div', 'sr-only', 'live');
     parts['live']?.setAttribute('aria-live', 'polite');
-    root.replaceChildren(...order.map(region));
+    for (const name of ['error-line', 'voice-note', 'playing', 'playback-text']) parts[name]?.setAttribute('hidden', '');
+
+    const region = (name: string): HTMLElement => parts[name] ?? h('div', name);
+    const machine = el('section', 'machine');
+    machine.append(top, keys, keysAux, region('tape'));
+    // The panels are forms with dark ink, so they sit on plastic like the machine.
+    const drawer = el('section', 'machine');
+    drawer.append(region('rule'), region('callers'), region('settings'), region('check'));
+
+    root.classList.add('desk');
+    root.replaceChildren(
+      region('error-line'),
+      region('voice-note'),
+      region('playing'),
+      region('playback-text'),
+      machine,
+      region('slip'),
+      drawer,
+      region('live'),
+    );
 
     const lang = s.lang;
     tape = createTapeIndex({
@@ -672,26 +936,46 @@ export function createDeckShell(deps: DeckShellDeps): DeckShell {
       hasMore: s.nextCursor !== null,
       loading: s.loading,
     });
-    if (d === null) parts['slip']?.replaceChildren();
-    else slip.render(slipModel(d));
+    if (d === null) parts['slip']?.replaceChildren(ghostLayer(0));
+    else {
+      const model = slipModel(d);
+      slip.render(model);
+      const own = s.tracks.find((x) => x.id === d.id);
+      const ghosts = own === undefined ? [] : ghostStack(own.ghostIds, own.id, new Set(s.tracks.map((x) => x.id)));
+      const region = parts['slip'];
+      if (region !== undefined) styleSlip(region, ghosts.length, model.slip.fromHeard);
+    }
+    const tapeRegion = parts['tape'];
+    if (tapeRegion !== undefined) styleTape(tapeRegion);
+    const labelKey = PAGES[d?.page ?? 'default'].tapeLabelKey;
+    const tapeLabel = parts['tape-label'];
+    if (tapeLabel !== undefined) setText(tapeLabel, look(labelKey));
     s.source = 'automatic';
 
     const count = unreadCount(s.tracks);
     const digits = formatCounterDigits(count);
-    const header = parts['header'];
-    header?.querySelector('[data-role="counter"]')?.setAttribute('aria-label', look('deck_counter_label', { count }));
-    header?.querySelectorAll<HTMLElement>('[data-role="digit"]').forEach((el, i) => {
-      setText(el, digits[i] ?? '0');
+    const counter = parts['counter'];
+    counter?.setAttribute('aria-label', look('deck_counter_label', { count }));
+    counter?.querySelectorAll<HTMLElement>('[data-role="digit"]').forEach((digit, i) => {
+      setText(digit, digits[i] ?? '0');
     });
-    header?.querySelector('[data-action="sound"]')?.setAttribute('aria-pressed', String(s.soundOn));
+    parts['keys-aux']?.querySelector('[data-action="sound"]')?.setAttribute('aria-pressed', String(s.soundOn));
     parts['keys']?.querySelector('[data-action="play"]')?.setAttribute('aria-pressed', String(s.playing));
-    const line = parts['error-line'];
-    if (line !== undefined) setText(line, s.error);
-    const note = parts['voice-note'];
-    if (note !== undefined) setText(note, s.voiceNote);
-    const playing = parts['playing'];
-    if (playing !== undefined) setText(playing, s.playing ? look('deck_playing') : '');
-    parts['playback-text']?.replaceChildren(...(s.playLines ?? []).map((text) => h('p', 'playback-line', text)));
+    // Empty note lines are hidden so they do not take a row of the desk grid.
+    const note = (name: string, value: string): void => {
+      const node = parts[name];
+      if (node === undefined) return;
+      setText(node, value);
+      node.hidden = value === '';
+    };
+    note('error-line', s.error);
+    note('voice-note', s.voiceNote);
+    note('playing', s.playing ? look('deck_playing') : '');
+    const playback = parts['playback-text'];
+    if (playback !== undefined) {
+      playback.replaceChildren(...(s.playLines ?? []).map((text) => h('p', 'playback-line', text)));
+      playback.hidden = s.playLines === null || s.playLines.length === 0;
+    }
 
     // The Haunt counter is redrawn once per second while it is shown (9.13).
     const hauntShown = d?.live?.phase === 'haunt';

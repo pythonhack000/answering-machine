@@ -43,12 +43,20 @@ function errorLine(lang: Lang, error: ApiError): string {
   );
 }
 
+// Class names come from src/web/deck/styles/*.css, which follow docs/design/deck.html. The
+// stylesheets have no rules for form controls, so the form and the Callers panel reuse the
+// deck's own parts: `.tracks` (inset plastic panel), `.track__who` / `.track__line` (two-line
+// text), `.key` / `.keys` (plastic keys), `.dymo` (label strip), `.counter__name` (small
+// caps caption), `.slip__note` and `.slip__status` (ink text on plastic). `.note` is not
+// used: it is the light-green desk footer and would not read on plastic.
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   role?: string,
+  className?: string,
 ): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   if (role !== undefined) node.dataset['role'] = role;
+  if (className !== undefined) node.className = className;
   return node;
 }
 
@@ -56,11 +64,16 @@ function textEl<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   role: string,
   value: string,
+  className?: string,
 ): HTMLElementTagNameMap[K] {
-  const node = el(tag, role);
+  const node = el(tag, role, className);
   setText(node, value);
   return node;
 }
+
+// Rules are the owner's settings, not verdicts, so the label strip is the neutral
+// "unsorted" one (pale, dashed). It never borrows the REAL, SALES or SCAM look.
+const RULE_DYMO = 'dymo dymo--unsorted';
 
 function greetingCount(lang: Lang, value: string): string {
   return t(lang, 'deck_rule_greeting_count')
@@ -112,7 +125,8 @@ export function createRuleForm(deps: RuleFormDeps): RuleForm {
         slot.replaceChildren();
       } else {
         slot.replaceChildren();
-        const line = textEl('p', 'field-error', t(lang, FIELD_ERROR_KEYS[field]));
+        const line = textEl('p', 'field-error', t(lang, FIELD_ERROR_KEYS[field]), 'slip__note');
+        line.setAttribute('role', 'alert');
         line.dataset['field'] = field;
         slot.append(line);
       }
@@ -124,10 +138,11 @@ export function createRuleForm(deps: RuleFormDeps): RuleForm {
   }
 
   function buildSnoozeGroup(): HTMLElement {
-    const group = el('fieldset', 'snooze');
-    group.append(textEl('legend', 'snooze-legend', t(lang, 'deck_rule_snooze')));
+    const group = el('fieldset', 'snooze', 'filters');
+    group.append(textEl('legend', 'snooze-legend', t(lang, 'deck_rule_snooze'), 'counter__name'));
     for (const choice of SNOOZE_CHOICES) {
       const label = el('label');
+      label.className = 'track__who';
       const radio = el('input');
       radio.type = 'radio';
       radio.name = 'snoozeFor';
@@ -193,17 +208,18 @@ export function createRuleForm(deps: RuleFormDeps): RuleForm {
     errorSlots.clear();
     snoozeGroup = null;
 
-    const form = el('form', 'rule-form');
+    const form = el('form', 'rule-form', 'tracks');
     form.noValidate = true;
     form.addEventListener('submit', (event) => {
       void onSubmit(event);
     });
 
-    form.append(textEl('h2', 'rule-title', t(lang, 'deck_rule_title')));
+    form.append(textEl('h2', 'rule-title', t(lang, 'deck_rule_title'), 'counter__name'));
 
     // Name
     const nameLabel = el('label');
-    nameLabel.append(textEl('span', 'name-label', t(lang, 'deck_rule_name')));
+    nameLabel.className = 'track__who';
+    nameLabel.append(textEl('span', 'name-label', t(lang, 'deck_rule_name'), 'track__line'));
     const nameInput = el('input');
     nameInput.type = 'text';
     nameInput.name = 'name';
@@ -218,8 +234,8 @@ export function createRuleForm(deps: RuleFormDeps): RuleForm {
     form.append(nameLabel, nameSlot);
 
     // Rules
-    const rules = el('fieldset', 'rules');
-    rules.append(textEl('legend', 'rules-legend', t(lang, 'deck_rule_rule')));
+    const rules = el('fieldset', 'rules', 'filters');
+    rules.append(textEl('legend', 'rules-legend', t(lang, 'deck_rule_rule'), 'counter__name'));
     for (const rule of RULES) {
       const label = el('label');
       const radio = el('input');
@@ -234,9 +250,12 @@ export function createRuleForm(deps: RuleFormDeps): RuleForm {
       });
       const name = textEl('span', 'rule-label', t(lang, `deck_rule_${rule}`));
       name.dataset['rule'] = rule;
-      const help = textEl('span', 'rule-help', t(lang, `deck_rule_${rule}_help`));
+      const help = textEl('span', 'rule-help', t(lang, `deck_rule_${rule}_help`), 'track__line');
       help.dataset['rule'] = rule;
-      label.append(radio, name, help);
+      // Name and help sit together as the two lines of one choice, as in a track row.
+      const lines = el('span', undefined, 'track__who');
+      lines.append(name, help);
+      label.append(radio, lines);
       rules.append(label);
     }
     snoozeAnchor = rules;
@@ -244,11 +263,17 @@ export function createRuleForm(deps: RuleFormDeps): RuleForm {
 
     // Personal greeting with a live count (8.4)
     const greetingLabel = el('label');
-    greetingLabel.append(textEl('span', 'greeting-label', t(lang, 'deck_rule_greeting')));
+    greetingLabel.className = 'track__who';
+    greetingLabel.append(textEl('span', 'greeting-label', t(lang, 'deck_rule_greeting'), 'track__line'));
     const greeting = el('textarea');
     greeting.name = 'personalGreeting';
     greeting.value = values.personalGreeting;
-    const count = textEl('p', 'greeting-count', greetingCount(lang, values.personalGreeting));
+    const count = textEl(
+      'p',
+      'greeting-count',
+      greetingCount(lang, values.personalGreeting),
+      'tracks__empty',
+    );
     greeting.addEventListener('input', () => {
       setValues({ personalGreeting: greeting.value });
       setText(count, greetingCount(lang, greeting.value));
@@ -272,19 +297,19 @@ export function createRuleForm(deps: RuleFormDeps): RuleForm {
 
     // Notes (8.8, 8.14)
     form.append(
-      textEl('p', 'note', t(lang, 'deck_rule_note')),
-      textEl('p', 'secret-note', t(lang, 'deck_rule_secret_note')),
+      textEl('p', 'note', t(lang, 'deck_rule_note'), 'tracks__empty'),
+      textEl('p', 'secret-note', t(lang, 'deck_rule_secret_note'), 'tracks__empty'),
     );
 
-    const status = el('p', 'status');
+    const status = el('p', 'status', 'slip__status');
     status.setAttribute('role', 'status');
     statusLine = status;
     form.append(status);
 
-    const save = el('button');
+    const save = el('button', undefined, 'key');
     save.type = 'submit';
     setText(save, t(lang, 'deck_rule_save'));
-    const cancel = el('button');
+    const cancel = el('button', undefined, 'key');
     cancel.type = 'button';
     cancel.dataset['action'] = 'cancel';
     setText(cancel, t(lang, 'deck_rule_cancel'));
@@ -292,7 +317,9 @@ export function createRuleForm(deps: RuleFormDeps): RuleForm {
       close();
       onCancel();
     });
-    form.append(save, cancel);
+    const keys = el('div', undefined, 'keys');
+    keys.append(save, cancel);
+    form.append(keys);
 
     syncSnoozeGroup();
     return form;
@@ -370,19 +397,26 @@ export function createCallersPanel(deps: CallersPanelDeps): CallersPanel {
   }
 
   function row(record: CallerRecord): HTMLElement {
-    const item = el('li', 'caller');
+    // Same three-part row as a track in the tape index: label strip, two lines, keys.
+    const item = el('li', 'caller', 'track');
     item.dataset['id'] = record.id;
-    item.append(
-      textEl('span', 'caller-name', record.name),
-      textEl('span', 'caller-rule', t(lang, `deck_rule_${record.rule}`)),
-    );
-    const snooze = snoozeText(record);
-    if (snooze !== null) item.append(textEl('span', 'caller-snooze', snooze));
-    if (record.personalGreeting !== null && record.personalGreeting.length > 0) {
-      item.append(textEl('span', 'caller-greeting', t(lang, 'deck_callers_greeting_set')));
-    }
+    item.dataset['read'] = 'true';
 
-    const undoKey = el('button');
+    const ruleStrip = textEl('span', 'caller-rule', t(lang, `deck_rule_${record.rule}`), RULE_DYMO);
+    ruleStrip.dataset['rule'] = record.rule;
+
+    const who = el('span', undefined, 'track__who');
+    who.append(textEl('span', 'caller-name', record.name));
+    const snooze = snoozeText(record);
+    if (snooze !== null) who.append(textEl('span', 'caller-snooze', snooze, 'track__line'));
+    if (record.personalGreeting !== null && record.personalGreeting.length > 0) {
+      who.append(
+        textEl('span', 'caller-greeting', t(lang, 'deck_callers_greeting_set'), 'track__line'),
+      );
+    }
+    item.append(ruleStrip, who);
+
+    const undoKey = el('button', undefined, 'key');
     undoKey.type = 'button';
     undoKey.dataset['action'] = 'undo';
     setText(undoKey, t(lang, 'deck_callers_undo'));
@@ -390,7 +424,7 @@ export function createCallersPanel(deps: CallersPanelDeps): CallersPanel {
       void undo(record);
     });
 
-    const editKey = el('button');
+    const editKey = el('button', undefined, 'key');
     editKey.type = 'button';
     editKey.dataset['action'] = 'edit';
     setText(editKey, t(lang, 'deck_callers_edit'));
@@ -398,22 +432,24 @@ export function createCallersPanel(deps: CallersPanelDeps): CallersPanel {
       onEdit(record);
     });
 
-    item.append(undoKey, editKey);
+    const actions = el('span', undefined, 'filters');
+    actions.append(undoKey, editKey);
+    item.append(actions);
     return item;
   }
 
   function draw(next: readonly CallerRecord[]): void {
     records = next;
-    const title = textEl('h2', 'callers-title', t(lang, 'deck_callers_title'));
-    const status = el('p', 'status');
+    const title = textEl('h2', 'callers-title', t(lang, 'deck_callers_title'), 'counter__name');
+    const status = el('p', 'status', 'slip__status');
     status.setAttribute('role', 'status');
     statusLine = status;
 
     const parts: HTMLElement[] = [title, status];
     if (next.length === 0) {
-      parts.push(textEl('p', 'empty', t(lang, 'deck_callers_empty')));
+      parts.push(textEl('p', 'empty', t(lang, 'deck_callers_empty'), 'tracks__empty'));
     } else {
-      const list = el('ul', 'callers');
+      const list = el('ul', 'callers', 'tracks');
       list.append(...next.map(row));
       parts.push(list);
     }

@@ -46,12 +46,17 @@ function errorLine(lang: Lang, error: ApiError): string {
   );
 }
 
+// Class names come from the stylesheets (base.css, machine.css). The panel sits in the
+// plastic `.machine` drawer, so the Check key uses the plastic `.key` look and the count
+// and status lines use `.note`, as the other drawer panels do. `data-role` stays for tests.
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   role?: string,
+  className?: string,
 ): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   if (role !== undefined) node.dataset['role'] = role;
+  if (className !== undefined) node.className = className;
   return node;
 }
 
@@ -59,8 +64,9 @@ function textEl<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   role: string,
   value: string,
+  className?: string,
 ): HTMLElementTagNameMap[K] {
-  const node = el(tag, role);
+  const node = el(tag, role, className);
   setText(node, value);
   return node;
 }
@@ -125,7 +131,7 @@ export function createCheckPanel(deps: CheckPanelDeps): CheckPanel {
   }
 
   function render(): void {
-    const form = el('form', 'check-form');
+    const form = el('form', 'check-form', 'check');
     form.noValidate = true;
     form.addEventListener('submit', (event) => {
       void onSubmit(event);
@@ -143,20 +149,29 @@ export function createCheckPanel(deps: CheckPanelDeps): CheckPanel {
     area = textarea;
 
     const label = el('label');
-    label.append(textEl('span', 'label', t(lang, 'deck_check_label')), textarea);
+    label.className = 'check__field';
+    label.append(textEl('span', 'label', t(lang, 'deck_check_label'), 'check__label'), textarea);
 
-    countLine = el('p', 'count');
+    countLine = el('p', 'count', 'note check__count');
 
-    const key = el('button');
+    const keys = el('div', undefined, 'keys check__keys');
+    const key = el('button', undefined, 'key');
     key.type = 'submit';
     setText(key, t(lang, 'deck_check_button'));
     checkKey = key;
+    keys.append(key);
 
-    const status = el('p', 'status');
+    const status = el('p', 'status', 'note check__status');
     status.setAttribute('role', 'status');
     statusLine = status;
 
-    form.append(textEl('h2', 'check-title', t(lang, 'deck_check_title')), label, countLine, key, status);
+    form.append(
+      textEl('h2', 'check-title', t(lang, 'deck_check_title'), 'check__title'),
+      label,
+      countLine,
+      keys,
+      status,
+    );
     root.replaceChildren(form);
     sync();
   }

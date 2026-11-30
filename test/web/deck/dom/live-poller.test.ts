@@ -268,6 +268,11 @@ describe('live poller: pause while the document is hidden (9.3)', () => {
     await advance(1_000);
     setVisibility('visible');
     await advance(0);
+    // No immediate request: the document never hid, and the first one is not due until 4 s.
+    expect(s.fetchLive).not.toHaveBeenCalled();
+    await advance(2_999);
+    expect(s.fetchLive).not.toHaveBeenCalled();
+    await advance(1);
     expect(s.fetchLive).toHaveBeenCalledTimes(1);
     s.poller.stop();
   });

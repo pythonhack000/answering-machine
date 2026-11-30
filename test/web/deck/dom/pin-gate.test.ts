@@ -307,6 +307,7 @@ describe('PIN gate: the PIN is kept only in the input (1.7, 1.10)', () => {
     const consoleSpies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) =>
       vi.spyOn(console, m).mockImplementation(() => undefined),
     );
+    const storageWrites = vi.spyOn(Storage.prototype, 'setItem');
     const h = setup(failure('unauthorized'));
     h.gate.show();
     await submit(h.root, GOOD_PIN);
@@ -316,8 +317,11 @@ describe('PIN gate: the PIN is kept only in the input (1.7, 1.10)', () => {
     h.login.mockResolvedValueOnce(OK);
     await submit(h.root, GOOD_PIN);
 
-    expect(window.localStorage.length).toBe(0);
-    expect(window.sessionStorage.length).toBe(0);
+    // Count writes on the Storage prototype instead of reading `window.localStorage.length`.
+    // Under some Node versions `window.localStorage` is undefined in the jsdom project, which
+    // made the old check throw. A write spy checks the same rule (no PIN or token is stored)
+    // without depending on that global.
+    expect(storageWrites).not.toHaveBeenCalled();
     expect(document.cookie).toBe('');
     for (const spy of consoleSpies) expect(spy).not.toHaveBeenCalled();
   });

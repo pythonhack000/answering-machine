@@ -54,12 +54,17 @@ function errorLine(lang: Lang, error: ApiError): string {
   );
 }
 
+// Class names come from src/web/deck/styles/*.css. The settings panel sits on the felt, so
+// text uses `note` (pale green, made for felt), field errors use `reason` (black on white,
+// readable anywhere), the save key is the `btn` pill and the erase key is a dark `key`.
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   role?: string,
+  className?: string,
 ): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   if (role !== undefined) node.dataset['role'] = role;
+  if (className !== undefined) node.className = className;
   return node;
 }
 
@@ -67,10 +72,25 @@ function textEl<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   role: string,
   value: string,
+  className?: string,
 ): HTMLElementTagNameMap[K] {
-  const node = el(tag, role);
+  const node = el(tag, role, className);
   setText(node, value);
   return node;
+}
+
+// A heading with a Dymo strip inside it, as the tape index labels are drawn. The heading
+// keeps the role and the text, so it reads the same to a test or a screen reader.
+function dymoHeading(
+  tag: 'h2' | 'h3',
+  role: string,
+  value: string,
+  modifier: 'real' | 'scam',
+  className: string,
+): HTMLElementTagNameMap[typeof tag] {
+  const heading = el(tag, role, className);
+  heading.append(textEl('span', 'dymo-text', value, `dymo dymo--${modifier}`));
+  return heading;
 }
 
 interface FormValues {
@@ -136,7 +156,7 @@ export function createSettingsPanel(deps: SettingsPanelDeps): SettingsPanel {
     for (const [field, slot] of errorSlots) {
       slot.replaceChildren();
       if (bad.includes(field)) {
-        const line = textEl('p', 'field-error', t(lang, FIELD_ERROR_KEYS[field]));
+        const line = textEl('p', 'field-error', t(lang, FIELD_ERROR_KEYS[field]), 'reason');
         line.dataset['field'] = field;
         slot.append(line);
       }
@@ -149,31 +169,35 @@ export function createSettingsPanel(deps: SettingsPanelDeps): SettingsPanel {
     if (quietNoteSlot !== null) {
       quietNoteSlot.replaceChildren();
       if (values.quietEnabled) {
-        quietNoteSlot.append(textEl('p', 'quiet-note', t(lang, 'deck_settings_quiet_note')));
+        quietNoteSlot.append(
+          textEl('p', 'quiet-note', t(lang, 'deck_settings_quiet_note'), 'note settings__note'),
+        );
       }
     }
     if (hauntNoteSlot !== null) {
       hauntNoteSlot.replaceChildren();
       if (values.defaultRule === 'haunt') {
-        hauntNoteSlot.append(textEl('p', 'haunt-note', t(lang, 'deck_settings_haunt_note')));
+        hauntNoteSlot.append(
+          textEl('p', 'haunt-note', t(lang, 'deck_settings_haunt_note'), 'note settings__note'),
+        );
       }
     }
   }
 
   function labelled(caption: string, control: HTMLElement): HTMLLabelElement {
-    const label = el('label');
-    label.append(textEl('span', 'label', caption), control);
+    const label = el('label', undefined, 'settings__row');
+    label.append(textEl('span', 'label', caption, 'settings__label note'), control);
     return label;
   }
 
   function errorSlot(field: TimeField): HTMLElement {
-    const slot = el('div');
+    const slot = el('div', undefined, 'settings__error');
     errorSlots.set(field, slot);
     return slot;
   }
 
   function textInput(name: TimeField, value: string): HTMLInputElement {
-    const input = el('input');
+    const input = el('input', undefined, 'settings__control');
     input.type = 'text';
     input.name = name;
     input.autocomplete = 'off';
@@ -233,15 +257,17 @@ export function createSettingsPanel(deps: SettingsPanelDeps): SettingsPanel {
 
   function buildForm(settings: Settings, v: FormValues): HTMLFormElement {
     errorSlots.clear();
-    const form = el('form', 'settings-form');
+    const form = el('form', 'settings-form', 'settings');
     form.noValidate = true;
     form.addEventListener('submit', (event) => {
       void onSubmit(event);
     });
 
-    form.append(textEl('h2', 'settings-title', t(lang, 'deck_settings_title')));
+    form.append(
+      dymoHeading('h2', 'settings-title', t(lang, 'deck_settings_title'), 'real', 'settings__title'),
+    );
 
-    const langSelect = el('select');
+    const langSelect = el('select', undefined, 'settings__control');
     langSelect.name = 'ownerLang';
     for (const code of LANGS) {
       const option = el('option');
@@ -256,7 +282,7 @@ export function createSettingsPanel(deps: SettingsPanelDeps): SettingsPanel {
     });
     form.append(labelled(t(lang, 'deck_settings_lang'), langSelect));
 
-    const ruleSelect = el('select');
+    const ruleSelect = el('select', undefined, 'settings__control');
     ruleSelect.name = 'defaultRule';
     for (const rule of RULES) {
       const option = el('option');
@@ -272,10 +298,10 @@ export function createSettingsPanel(deps: SettingsPanelDeps): SettingsPanel {
     });
     form.append(labelled(t(lang, 'deck_settings_default_rule'), ruleSelect));
 
-    hauntNoteSlot = el('div');
+    hauntNoteSlot = el('div', undefined, 'settings__slot');
     form.append(hauntNoteSlot);
 
-    const haunt = el('input');
+    const haunt = el('input', undefined, 'settings__switch');
     haunt.type = 'checkbox';
     haunt.name = 'hauntEnabled';
     haunt.checked = v.hauntEnabled;
@@ -284,7 +310,7 @@ export function createSettingsPanel(deps: SettingsPanelDeps): SettingsPanel {
     });
     form.append(labelled(t(lang, 'deck_settings_haunt'), haunt));
 
-    const quiet = el('input');
+    const quiet = el('input', undefined, 'settings__switch');
     quiet.type = 'checkbox';
     quiet.name = 'quietEnabled';
     quiet.checked = v.quietEnabled;
@@ -294,7 +320,7 @@ export function createSettingsPanel(deps: SettingsPanelDeps): SettingsPanel {
     });
     form.append(labelled(t(lang, 'deck_settings_quiet'), quiet));
 
-    quietNoteSlot = el('div');
+    quietNoteSlot = el('div', undefined, 'settings__slot');
     form.append(quietNoteSlot);
 
     form.append(
@@ -312,6 +338,7 @@ export function createSettingsPanel(deps: SettingsPanelDeps): SettingsPanel {
         'p',
         'country',
         `${t(lang, 'deck_settings_country')}: +${settings.defaultCountry.callingCode}`,
+        'note settings__country',
       ),
     );
 
@@ -321,15 +348,16 @@ export function createSettingsPanel(deps: SettingsPanelDeps): SettingsPanel {
         'p',
         'retention',
         t(lang, 'deck_settings_retention').replace('{days}', String(settings.retentionDays)),
+        'note settings__retention',
       ),
     );
 
-    const status = el('p', 'status');
+    const status = el('p', 'status', 'note slip__status settings__status');
     status.setAttribute('role', 'status');
     statusLine = status;
     form.append(status);
 
-    const save = el('button');
+    const save = el('button', undefined, 'btn btn--call settings__save');
     save.type = 'submit';
     setText(save, t(lang, 'deck_settings_save'));
     form.append(save);
@@ -340,27 +368,32 @@ export function createSettingsPanel(deps: SettingsPanelDeps): SettingsPanel {
   // "Erase all tapes" with typed confirmation (3.8). The confirm key stays disabled until
   // the owner types the word from the i18n table exactly.
   function buildErase(): HTMLElement {
-    const section = el('section', 'erase-all');
+    const section = el('section', 'erase-all', 'settings settings--erase');
     const word = t(lang, 'deck_erase_all_word');
 
     section.append(
-      textEl('h3', 'erase-title', t(lang, 'deck_erase_all')),
-      textEl('p', 'erase-prompt', t(lang, 'deck_erase_all_prompt').replace('{word}', word)),
+      dymoHeading('h3', 'erase-title', t(lang, 'deck_erase_all'), 'scam', 'settings__title'),
+      textEl(
+        'p',
+        'erase-prompt',
+        t(lang, 'deck_erase_all_prompt').replace('{word}', word),
+        'note settings__note',
+      ),
     );
 
-    const input = el('input');
+    const input = el('input', undefined, 'settings__control');
     input.type = 'text';
     input.name = 'eraseWord';
     input.autocomplete = 'off';
     input.setAttribute('aria-label', t(lang, 'deck_erase_all'));
 
-    const confirm = el('button');
+    const confirm = el('button', undefined, 'key settings__erase');
     confirm.type = 'button';
     confirm.dataset['action'] = 'erase-all';
     confirm.disabled = true;
     setText(confirm, t(lang, 'deck_erase_all_confirm'));
 
-    const status = el('p', 'erase-status');
+    const status = el('p', 'erase-status', 'note settings__status');
     status.setAttribute('role', 'status');
 
     input.addEventListener('input', () => {

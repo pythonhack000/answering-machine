@@ -51,9 +51,11 @@ const KIND_TEXT: Readonly<Record<'REAL' | 'SALES' | 'SCAM' | 'UNCLASSIFIED', I18
   UNCLASSIFIED: 'deck_kind_unsorted',
 };
 
-function span(role: string, value: string): HTMLSpanElement {
+// Class names follow docs/design/deck.html and src/web/deck/styles/machine.css.
+function span(role: string, value: string, className = ''): HTMLSpanElement {
   const el = document.createElement('span');
   el.dataset['role'] = role;
+  if (className !== '') el.className = className;
   setText(el, value);
   return el;
 }
@@ -61,8 +63,36 @@ function span(role: string, value: string): HTMLSpanElement {
 function marker(name: string, value: string): HTMLSpanElement {
   const el = document.createElement('span');
   el.dataset['marker'] = name;
-  setText(el, value);
+  el.className = `track__marker track__${name}`;
+  if (name === 'unread') {
+    // The diamond is decoration. The visible word beside it carries the meaning.
+    const shape = document.createElement('span');
+    shape.className = 'track__unread';
+    shape.setAttribute('aria-hidden', 'true');
+    el.append(shape);
+    el.append(document.createTextNode(value));
+  } else {
+    setText(el, value);
+  }
   return el;
+}
+
+// The Dymo strip: REAL, SALES and SCAM have their own look, Live and Sorting have no kind yet,
+// and an unclassified brief is "Unsorted". The modifier is never a verdict on its own: the
+// strip always carries its text word.
+function dymoModifier(track: TrackSummary): string {
+  if (track.status === 'live') return 'live';
+  if (track.brief === null) return 'sorting';
+  switch (track.brief.kind) {
+    case 'REAL':
+      return 'real';
+    case 'SALES':
+      return 'sales';
+    case 'SCAM':
+      return 'scam';
+    case 'UNCLASSIFIED':
+      return 'unsorted';
+  }
 }
 
 export function createTapeIndex(deps: TapeIndexDeps): TapeIndex {
@@ -70,11 +100,13 @@ export function createTapeIndex(deps: TapeIndexDeps): TapeIndex {
 
   function filterKeys(active: FilterKey): HTMLElement {
     const group = document.createElement('div');
+    group.className = 'filters';
     group.setAttribute('role', 'group');
     group.setAttribute('aria-label', t(lang, 'deck_filter_label'));
     for (const key of FILTER_KEYS) {
       const button = document.createElement('button');
       button.type = 'button';
+      button.className = 'key';
       button.dataset['filter'] = key;
       button.setAttribute('aria-pressed', key === active ? 'true' : 'false');
       setText(button, t(lang, FILTER_TEXT[key]));
@@ -95,22 +127,29 @@ export function createTapeIndex(deps: TapeIndexDeps): TapeIndex {
   function trackButton(track: TrackSummary, selectedId: string | null): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
+    button.className = 'track';
     button.dataset['trackId'] = track.id;
+    button.dataset['read'] = track.read ? 'true' : 'false';
     button.setAttribute('aria-pressed', track.id === selectedId ? 'true' : 'false');
     button.addEventListener('click', () => {
       onSelect(track.id);
     });
 
     const brief = track.brief;
-    button.append(span('label', labelText(track)));
+    const modifier = dymoModifier(track);
+    // Grid cells, as in the design: Dymo strip, who and line, time.
+    button.append(span('label', labelText(track), `dymo dymo--${modifier}`));
 
-    if (track.status === 'live') button.append(marker('live', t(lang, 'deck_marker_live')));
+    const who = document.createElement('span');
+    who.className = 'track__who';
+
+    if (track.status === 'live') who.append(marker('live', t(lang, 'deck_marker_live')));
     else if (track.status === 'classifying') {
-      button.append(marker('sorting', t(lang, 'deck_marker_sorting')));
+      who.append(marker('sorting', t(lang, 'deck_marker_sorting')));
     }
-    if (!track.read) button.append(marker('unread', t(lang, 'deck_marker_unread')));
+    if (!track.read) who.append(marker('unread', t(lang, 'deck_marker_unread')));
     if (brief !== null && brief.haunted) {
-      button.append(marker('haunted', t(lang, 'deck_marker_haunted')));
+      who.append(marker('haunted', t(lang, 'deck_marker_haunted')));
     }
 
     const named = pickCallerName(
@@ -119,28 +158,32 @@ export function createTapeIndex(deps: TapeIndexDeps): TapeIndex {
       t(lang, 'deck_unknown_caller'),
     );
     const callerLine = named.heard ? `${named.from} (${t(lang, 'deck_heard_name')})` : named.from;
-    button.append(span('caller', callerLine));
+    who.append(span('caller', callerLine, named.heard ? 'track__heard' : ''));
 
     // `summary` is null for an unclassified brief (`Brief.summary: string | null`), so the
     // row simply has no summary line then. No placeholder text is invented.
     if (brief !== null && brief.summary !== null) {
-      button.append(span('summary', brief.summary));
+      who.append(span('summary', brief.summary, 'track__line'));
     }
-    button.append(span('time', formatTime(track.createdAt)));
 
     if (track.repeatCount > 1) {
-      button.append(span('call-count', t(lang, 'deck_call_n').replace('{n}', String(track.repeatCount))));
+      who.append(
+        span('call-count', t(lang, 'deck_call_n').replace('{n}', String(track.repeatCount)), 'track__line'),
+      );
     }
     if (track.held && track.caller !== null && track.repeatCount > 1) {
-      button.append(
+      who.append(
         span(
           'repeat',
           t(lang, 'deck_repeat_busy')
             .replace('{name}', track.caller.name)
             .replace('{n}', String(track.repeatCount)),
+          'track__line',
         ),
       );
     }
+    button.append(who);
+    button.append(span('time', formatTime(track.createdAt), 'track__time'));
     return button;
   }
 
@@ -155,6 +198,9 @@ export function createTapeIndex(deps: TapeIndexDeps): TapeIndex {
       if (earlier === undefined) continue;
       const ghost = document.createElement('button');
       ghost.type = 'button';
+      ghost.className = 'ghost';
+      // Depth 1 is the nearest ghost. The stylesheet moves each one further back (max 5).
+      ghost.dataset['depth'] = String(out.length + 1);
       ghost.dataset['ghostId'] = id;
       setText(ghost, t(lang, 'deck_ghost_label').replace('{time}', formatTime(earlier.createdAt)));
       ghost.addEventListener('click', () => {
@@ -170,11 +216,21 @@ export function createTapeIndex(deps: TapeIndexDeps): TapeIndex {
     for (const track of view.tracks) byId.set(track.id, track);
 
     const list = document.createElement('ul');
+    list.className = 'tracks';
     list.dataset['role'] = 'list';
     list.setAttribute('aria-busy', view.loading ? 'true' : 'false');
     for (const track of view.tracks) {
       const row = document.createElement('li');
-      row.append(trackButton(track, view.selectedId), ...ghostButtons(track, byId));
+      const main = trackButton(track, view.selectedId);
+      const ghosts = ghostButtons(track, byId);
+      if (ghosts.length > 0) {
+        const stack = document.createElement('div');
+        stack.className = 'ghost-stack';
+        stack.append(main, ...ghosts);
+        row.append(stack);
+      } else {
+        row.append(main);
+      }
       list.append(row);
     }
 
@@ -182,10 +238,12 @@ export function createTapeIndex(deps: TapeIndexDeps): TapeIndex {
 
     if (view.loading) {
       const line = document.createElement('p');
+      line.className = 'tracks__empty';
       setText(line, t(lang, 'deck_tape_loading'));
       parts.push(line);
     } else if (view.tracks.length === 0) {
       const empty = document.createElement('p');
+      empty.className = 'tracks__empty';
       empty.dataset['role'] = 'empty';
       setText(empty, t(lang, 'deck_tape_empty'));
       parts.push(empty);
@@ -194,6 +252,7 @@ export function createTapeIndex(deps: TapeIndexDeps): TapeIndex {
     if (view.hasMore) {
       const more = document.createElement('button');
       more.type = 'button';
+      more.className = 'key tracks__more';
       more.dataset['action'] = 'more';
       setText(more, t(lang, 'deck_tape_more'));
       more.addEventListener('click', () => {

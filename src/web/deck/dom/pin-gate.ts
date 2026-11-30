@@ -134,11 +134,59 @@ export function createPinGate(deps: PinGateDeps): PinGate {
     generation += 1;
     pending = false;
 
+    // The shell removes `.desk` from the root while the gate is shown, so the gate brings its
+    // own desk and machine. The markup follows docs/design/deck.html: the title is the
+    // cassette label, the form is the machine, and the submit key is a `.key`.
+    const desk = document.createElement('div');
+    desk.className = 'desk';
+
     const form = document.createElement('form');
+    form.className = 'machine';
     form.noValidate = true;
 
+    const top = document.createElement('div');
+    top.className = 'machine__top';
+
+    const windowEl = document.createElement('div');
+    windowEl.className = 'window';
+
+    const cassette = document.createElement('div');
+    cassette.className = 'cassette';
+
     const title = document.createElement('h1');
+    title.className = 'cassette__label';
     setText(title, t(lang, 'deck_pin_title'));
+
+    const reelLeft = document.createElement('div');
+    reelLeft.className = 'reel';
+    const reelRight = document.createElement('div');
+    reelRight.className = 'reel';
+
+    const svgNs = 'http://www.w3.org/2000/svg';
+    const chew = document.createElementNS(svgNs, 'svg');
+    chew.setAttribute('class', 'chew');
+    chew.setAttribute('viewBox', '0 0 330 80');
+    chew.setAttribute('preserveAspectRatio', 'none');
+    chew.setAttribute('aria-hidden', 'true');
+    const chewPath = document.createElementNS(svgNs, 'path');
+    chewPath.setAttribute('d', 'M0 10 C 40 60, 80 -10, 120 40 S 200 80, 240 20 S 300 70, 330 30');
+    chewPath.setAttribute('fill', 'none');
+    chewPath.setAttribute('stroke', '#3a2a1a');
+    chewPath.setAttribute('stroke-width', '5');
+    chewPath.setAttribute('stroke-linecap', 'round');
+    chew.append(chewPath);
+
+    cassette.append(title, reelLeft, reelRight, chew);
+    windowEl.append(cassette);
+
+    const counter = document.createElement('div');
+    counter.className = 'counter';
+    const led = document.createElement('span');
+    led.className = 'led';
+    led.setAttribute('aria-hidden', 'true');
+    counter.append(led);
+
+    top.append(windowEl, counter);
 
     const label = document.createElement('label');
     label.htmlFor = INPUT_ID;
@@ -151,23 +199,30 @@ export function createPinGate(deps: PinGateDeps): PinGate {
     field.autocomplete = 'off';
     field.maxLength = 64;
 
+    const keys = document.createElement('div');
+    keys.className = 'keys';
+
     const key = document.createElement('button');
     key.type = 'submit';
+    key.className = 'key';
     setText(key, t(lang, 'deck_pin_submit'));
+    keys.append(key);
 
     const line = document.createElement('p');
+    line.className = 'note';
     line.setAttribute('role', 'alert');
 
-    form.append(title, label, field, key, line);
+    form.append(top, label, field, keys, line);
     form.addEventListener('submit', (event) => {
       void onSubmit(event);
     });
+    desk.append(form);
 
     input = field;
     submitKey = key;
     messageLine = line;
     // replaceChildren drops whatever was in the root, so nothing else stays on screen (1.2).
-    root.replaceChildren(form);
+    root.replaceChildren(desk);
     focusInput(field);
   }
 
