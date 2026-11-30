@@ -18,6 +18,7 @@ import { createSpeechPort } from '../../src/call/io/speech-port';
 import type { SpeechEnv } from '../../src/call/io/speech-port';
 import type { SpeechPort } from '../../src/call/io/ports';
 import type { UtterancePlan } from '../../src/call/speech/voices';
+import { voiceHash } from '../../src/shared/voice-hash';
 
 // ---------------------------------------------------------------------------
 // Fakes
@@ -76,6 +77,10 @@ interface RigOptions {
     lang: 'en' | 'ru',
     signal: AbortSignal,
   ) => Promise<TtsReplyFake>;
+  /** Hashes of the lines that ship as MP3 files. Defaults to an empty manifest. */
+  readonly prerendered?: ReadonlySet<string>;
+  /** Fetches a shipped file. Receives the URL. */
+  readonly voiceFile?: (url: string, signal: AbortSignal) => Promise<TtsReplyFake>;
 }
 
 interface TtsReplyFake {
@@ -131,9 +136,14 @@ function makeRig(opts: RigOptions = {}): Rig {
   const audio = makeAudio();
   const neuralEnv =
     opts.neural === undefined ? {} : { fetchTts: opts.neural, createAudio: () => audio };
+  const fileEnv =
+    opts.voiceFile === undefined ? {} : { fetchVoiceFile: opts.voiceFile };
 
   const env: SpeechEnv = {
     ...neuralEnv,
+    ...fileEnv,
+    // Empty by default so the generated manifest never changes the older tests.
+    prerendered: opts.prerendered ?? new Set<string>(),
     synth: {
       get speaking() {
         return speaking;
@@ -933,6 +943,110 @@ describe('neural English line', () => {
     expect(rig.log).toEqual(['cancel']);
     expect(h.errors).toBe(1);
     expect(h.ends).toBe(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// pre-rendered files
+// ---------------------------------------------------------------------------
+
+// Hashing is async (Web Crypto), so wait on real macrotasks until the condition holds.
+async function until(cond: () => boolean): Promise<void> {
+  for (let i = 0; i < 100 && !cond(); i += 1) {
+    await new Promise((r) => setTimeout(r, 1));
+  }
+  await settleNeural();
+}
+
+describe('pre-rendered line', () => {
+  const TEXT = 'Who is calling, please?';
+
+  it('plays /voice/<hash>.mp3 and never calls fetchTts', async () => {
+    const hash = await voiceHash('en', TEXT);
+    const urls: string[] = [];
+    let ttsCalls = 0;
+    const rig = makeRig({
+      prerendered: new Set([hash]),
+      voiceFile: (url) => {
+        urls.push(url);
+        return okReply();
+      },
+      neural: () => {
+        ttsCalls += 1;
+        return okReply();
+      },
+    });
+    const h = handlers();
+    rig.port.speak(plan({ text: TEXT }), h);
+    await until(() => rig.audio.plays > 0);
+
+    expect(urls).toEqual([`/voice/${hash}.mp3`]);
+    expect(ttsCalls).toBe(0);
+    expect(rig.audio.blobs).toHaveLength(1);
+    expect(rig.audio.plays).toBe(1);
+    expect(rig.spoken).toHaveLength(0);
+
+    rig.audio.onplaying?.();
+    rig.audio.onended?.();
+    expect(h.ends).toBe(1);
+    expect(h.errors).toBe(0);
+    expect(ttsCalls).toBe(0);
+  });
+
+  it('falls back to fetchTts when the shipped file fails', async () => {
+    const hash = await voiceHash('en', TEXT);
+    const urls: string[] = [];
+    const ttsTexts: string[] = [];
+    const rig = makeRig({
+      prerendered: new Set([hash]),
+      voiceFile: (url) => {
+        urls.push(url);
+        return Promise.resolve({ status: 404, blob: () => Promise.resolve(new Blob([])) });
+      },
+      neural: (text) => {
+        ttsTexts.push(text);
+        return okReply();
+      },
+    });
+    const h = handlers();
+    rig.port.speak(plan({ text: TEXT }), h);
+    await until(() => rig.audio.plays > 0);
+
+    expect(urls).toEqual([`/voice/${hash}.mp3`]);
+    expect(ttsTexts).toEqual([TEXT]);
+    expect(rig.audio.plays).toBe(1);
+    // The server voice took over, not the browser voice.
+    expect(rig.spoken).toHaveLength(0);
+    expect(h.errors).toBe(0);
+
+    rig.audio.onplaying?.();
+    rig.audio.onended?.();
+    expect(h.ends).toBe(1);
+  });
+
+  it('calls fetchTts as before for a line that is not in the manifest', async () => {
+    const other = await voiceHash('en', 'Some other line.');
+    const urls: string[] = [];
+    const ttsTexts: string[] = [];
+    const rig = makeRig({
+      prerendered: new Set([other]),
+      voiceFile: (url) => {
+        urls.push(url);
+        return okReply();
+      },
+      neural: (text) => {
+        ttsTexts.push(text);
+        return okReply();
+      },
+    });
+    const h = handlers();
+    rig.port.speak(plan({ text: TEXT }), h);
+    await until(() => rig.audio.plays > 0);
+
+    expect(urls).toEqual([]);
+    expect(ttsTexts).toEqual([TEXT]);
+    expect(rig.audio.plays).toBe(1);
+    expect(rig.spoken).toHaveLength(0);
   });
 });
 

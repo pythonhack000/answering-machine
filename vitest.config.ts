@@ -88,6 +88,7 @@ export default defineConfig(async () => {
             environment: 'node',
             include: [
               'test/core/**/*.test.ts',
+              'test/shared/**/*.test.ts',
               ...coreFiles,
               'test/web/deck/**/*.test.ts',
             ],

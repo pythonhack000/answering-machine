@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTapeSound } from '../../../../src/web/deck/sound/tape-sound';
+import { voiceHash } from '../../../../src/shared/voice-hash';
+
+// A fake manifest, empty by default so every other test sees the shipped (empty) behaviour.
+// Only the pre-rendered test adds a hash to it.
+const { fakeManifest } = vi.hoisted(() => ({ fakeManifest: new Set<string>() }));
+vi.mock('../../../../src/shared/voice-manifest', () => ({ PRERENDERED: fakeManifest }));
 
 // Requirements 13.2, 13.7, 13.8. A recording fake of the Web Audio graph.
 // It records what the module builds and never makes a sound.
@@ -662,5 +668,32 @@ describe('playScript with a neural voice for Russian machine lines', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(fetchTts).toHaveBeenCalledTimes(2);
     expect(synth.spoken.map((u) => u.text)).toEqual([second.text]);
+  });
+});
+
+describe('playScript with a pre-rendered machine line', () => {
+  const EN_MACHINE = { text: 'Who is calling, please?', lang: 'en-US', role: 'machine' } as const;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    fakeManifest.clear();
+    vi.useRealTimers();
+  });
+
+  it('plays the /voice/ file for a line in the manifest and never calls fetchTts', async () => {
+    const hash = await voiceHash('en', EN_MACHINE.text);
+    fakeManifest.add(hash);
+    const { synth, sound, fetchTts } = neuralRig(() => Promise.resolve(audioReply()));
+    sound.playScript([EN_MACHINE], { onDone: () => {} });
+    vi.advanceTimersByTime(PAST_CANCEL_GAP_MS);
+    // The digest finishes outside the fake clock, so wait on the real event loop.
+    await vi.waitFor(() => {
+      expect(FakeAudio.instances[0]?.plays).toBe(1);
+    });
+    expect(FakeAudio.instances[0]?.src).toBe(`/voice/${hash}.mp3`);
+    expect(fetchTts).not.toHaveBeenCalled();
+    expect(synth.spoken).toHaveLength(0);
   });
 });

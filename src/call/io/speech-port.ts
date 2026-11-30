@@ -5,6 +5,9 @@
 import type { SpeakHandlers, SpeechPort } from './ports';
 import { pickVoice } from '../speech/voices';
 import type { UtterancePlan, VoiceInfo } from '../speech/voices';
+import { voiceHash } from '../../shared/voice-hash';
+import type { VoiceFamily } from '../../shared/voice-hash';
+import { PRERENDERED } from '../../shared/voice-manifest';
 
 /** The fields of a native `SpeechSynthesisVoice` this adapter reads. */
 export interface NativeVoice {
@@ -72,6 +75,12 @@ export interface SpeechEnv {
   readonly fetchTts?: (text: string, lang: TtsLang, signal: AbortSignal) => Promise<TtsReply>;
   /** One element, created on first use (inside the Call tap when `unlock` runs). */
   readonly createAudio?: () => AudioLike;
+  /** Hashes of the lines that ship as MP3 files. Defaults to the generated manifest. */
+  readonly prerendered?: ReadonlySet<string>;
+  /** URL prefix of the shipped files, without a trailing slash. Defaults to '/voice'. */
+  readonly voiceUrlPrefix?: string;
+  /** Fetches a shipped file. Defaults to the global fetch. */
+  readonly fetchVoiceFile?: (url: string, signal: AbortSignal) => Promise<TtsReply>;
 }
 
 /** Language sent to /api/call/tts. */
@@ -315,8 +324,10 @@ export function createSpeechPort(env: SpeechEnv): SpeechPort {
       handlers.onError();
     };
     // Before 'playing' a failure falls back to the browser voice. After it, the line is over.
+    let fileFailed: () => boolean = () => false;
     const fail = (): void => {
       if (done) return;
+      if (fileFailed()) return;
       done = true;
       release();
       halt();
@@ -337,38 +348,102 @@ export function createSpeechPort(env: SpeechEnv): SpeechPort {
 
     // Tajik is read by a Russian voice (ru-RU), so it asks for 'ru' too.
     const lang: TtsLang = plan.bcp47 === 'en-US' ? 'en' : 'ru';
-    stopCurrent = stop;
-    timer = env.setTimeout(fail, lang === 'en' ? NEURAL_START_MS : NEURAL_START_RU_MS);
+    const family: VoiceFamily = lang;
+    const startMs = lang === 'en' ? NEURAL_START_MS : NEURAL_START_RU_MS;
+    // 'file' is a shipped MP3, 'tts' is the server voice. A file that fails moves on to 'tts'.
+    let stage: 'file' | 'tts' = 'tts';
+    let attemptId = 0;
 
-    void (async (): Promise<void> => {
+    const armTimer = (): void => {
+      env.clearTimeout(timer);
+      timer = env.setTimeout(fail, startMs);
+    };
+
+    // Same audio path for both sources: same handlers, same rate.
+    const playBlob = async (blob: Blob): Promise<void> => {
+      el.onplaying = (): void => {
+        playing = true;
+        env.clearTimeout(timer);
+      };
+      el.onended = finish;
+      el.onerror = fail;
+      // The neural voice has no pitch control. Only the rate of the style carries over.
+      el.playbackRate = plan.rate > 0 ? plan.rate : 1;
+      el.setBlob(blob);
+      await el.play();
+    };
+
+    const runReply = async (id: number, get: () => Promise<TtsReply>): Promise<void> => {
       try {
-        const reply = await fetchTts(plan.text, lang, controller.signal);
-        if (done) return;
+        const reply = await get();
+        if (done || id !== attemptId) return;
         if (reply.status !== 200) {
           fail();
           return;
         }
         const blob = await reply.blob();
-        if (done) return;
+        if (done || id !== attemptId) return;
         if (blob.size === 0) {
           fail();
           return;
         }
-        el.onplaying = (): void => {
-          playing = true;
-          env.clearTimeout(timer);
-        };
-        el.onended = finish;
-        el.onerror = fail;
-        // The neural voice has no pitch control. Only the rate of the style carries over.
-        el.playbackRate = plan.rate > 0 ? plan.rate : 1;
-        el.setBlob(blob);
-        await el.play();
+        await playBlob(blob);
       } catch {
         // network error, abort, bad body or play() rejection
-        fail();
+        if (id === attemptId) fail();
       }
-    })();
+    };
+
+    const runTts = (id: number): Promise<void> =>
+      runReply(id, () => fetchTts(plan.text, lang, controller.signal));
+
+    const runFile = (id: number, url: string): Promise<void> =>
+      runReply(id, () =>
+        env.fetchVoiceFile !== undefined
+          ? env.fetchVoiceFile(url, controller.signal)
+          : globalThis.fetch(url, { signal: controller.signal }),
+      );
+
+    // A shipped file that failed before 'playing' hands over to the server voice.
+    fileFailed = (): boolean => {
+      if (stage !== 'file' || playing) return false;
+      stage = 'tts';
+      attemptId += 1;
+      el.onplaying = null;
+      el.onended = null;
+      el.onerror = null;
+      try {
+        el.stop();
+      } catch {
+        // nothing to stop
+      }
+      armTimer();
+      void runTts(attemptId);
+      return true;
+    };
+
+    const run = async (id: number): Promise<void> => {
+      const manifest = env.prerendered ?? PRERENDERED;
+      // Lines with a digit or a placeholder are never pre-rendered.
+      if (manifest.size > 0 && !/[\d{]/.test(plan.text)) {
+        try {
+          const hash = await voiceHash(family, plan.text);
+          if (done || id !== attemptId) return;
+          if (manifest.has(hash)) {
+            stage = 'file';
+            void runFile(id, `${env.voiceUrlPrefix ?? '/voice'}/${hash}.mp3`);
+            return;
+          }
+        } catch {
+          if (done || id !== attemptId) return;
+        }
+      }
+      void runTts(id);
+    };
+
+    stopCurrent = stop;
+    armTimer();
+    void run(attemptId);
   }
 
   function speakUtterance(

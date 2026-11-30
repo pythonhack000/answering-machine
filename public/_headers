@@ -20,3 +20,7 @@
 
 /deck.html
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self' blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+
+# Content-hashed files, so they never change under the same name.
+/voice/*
+  Cache-Control: public, max-age=31536000, immutable

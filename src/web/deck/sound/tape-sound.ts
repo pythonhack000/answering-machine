@@ -1,5 +1,7 @@
 import type { Lang } from '../../../core';
 import { pickVoice, type VoiceInfo } from '../../../call/speech/voices';
+import { voiceHash, type VoiceFamily } from '../../../shared/voice-hash';
+import { PRERENDERED } from '../../../shared/voice-manifest';
 
 // Typed port of docs/design/tape-sound.js for the deck (Requirements 13.1, 13.2, 13.7, 13.8, 12.4).
 // No audio file ships: every sound is synthesised with Web Audio.
@@ -436,7 +438,29 @@ export function createTapeSound(win: TapeSoundWindow, deps: TapeSoundDeps = {}):
       }
     };
 
-    const speakNeural = (index: number, line: ScriptLine): void => {
+    // Pre-rendered files: only fixed machine lines without a digit or a '{' placeholder, and only
+    // when the shipped manifest names the hash. The hash is computed lazily, and only when the
+    // manifest is not empty, so an empty manifest changes nothing.
+    const preHashes = new Map<number, Promise<string | null>>();
+    const canPrerender = (line: ScriptLine): boolean =>
+      AudioCtor !== undefined &&
+      PRERENDERED.size > 0 &&
+      line.role === 'machine' &&
+      !/[\d{]/u.test(line.text);
+    const preHashFor = (index: number, line: ScriptLine): Promise<string | null> => {
+      const hit = preHashes.get(index);
+      if (hit !== undefined) return hit;
+      const family: VoiceFamily = ttsLang(line.lang) === 'en' ? 'en' : 'ru';
+      const p = voiceHash(family, line.text).then(
+        (h) => (PRERENDERED.has(h) ? h : null),
+        () => null,
+      );
+      preHashes.set(index, p);
+      return p;
+    };
+
+    // Order per machine line: shipped MP3, then fetchTts, then the browser voice.
+    const speakNeural = (index: number, line: ScriptLine, usePre: boolean): void => {
       let settled = false;
       let started = false;
       const advance = (): void => {
@@ -446,18 +470,34 @@ export function createTapeSound(win: TapeSoundWindow, deps: TapeSoundDeps = {}):
         detach();
         speakAt(index + 1, true);
       };
-      // Any failure before the line started: the browser voice says the same line, in place.
+      // Any failure before the line started: the next source says the same line, in place.
       const fallback = (): void => {
         if (settled || mine !== session) return;
         settled = true;
         clearWatchdog();
         detach();
-        speakBrowser(index, true);
+        if (usePre && isNeural(line)) speakNeural(index, line, false);
+        else speakBrowser(index, true);
       };
       prefetchAfter(index);
-      void blobFor(index).then((blob) => {
-        if (settled || mine !== session) return;
-        if (blob === null || AudioCtor === undefined || urls === undefined) {
+      const source: Promise<{ readonly src: string; readonly objectUrl: boolean } | null> = usePre
+        ? preHashFor(index, line).then((h) => (h === null ? null : { src: `/voice/${h}.mp3`, objectUrl: false }))
+        : blobFor(index).then((blob) => {
+            if (blob === null || urls === undefined) return null;
+            return { src: urls.createObjectURL(blob), objectUrl: true };
+          });
+      void source.then((found) => {
+        if (settled || mine !== session) {
+          if (found !== null && found.objectUrl) {
+            try {
+              urls?.revokeObjectURL(found.src);
+            } catch {
+              // nothing to revoke
+            }
+          }
+          return;
+        }
+        if (found === null || AudioCtor === undefined) {
           fallback();
           return;
         }
@@ -465,14 +505,14 @@ export function createTapeSound(win: TapeSoundWindow, deps: TapeSoundDeps = {}):
           // Created on first use inside the script and reused, so one element plays every line.
           audio ??= new AudioCtor();
           detach();
-          currentUrl = urls.createObjectURL(blob);
+          currentUrl = found.objectUrl ? found.src : null;
           const el = audio;
           el.onplaying = (): void => {
             started = true;
           };
           el.onended = advance;
           el.onerror = (): void => (started ? advance() : fallback());
-          el.src = currentUrl;
+          el.src = found.src;
           if (opts.possessed === true) {
             el.playbackRate = POSSESSED_PLAYBACK_RATE;
             el.preservesPitch = false;
@@ -496,7 +536,7 @@ export function createTapeSound(win: TapeSoundWindow, deps: TapeSoundDeps = {}):
         finish();
         return;
       }
-      if (withVoice && isNeural(line)) speakNeural(index, line);
+      if (withVoice && (canPrerender(line) || isNeural(line))) speakNeural(index, line, canPrerender(line));
       else speakBrowser(index, withVoice);
     };
 
