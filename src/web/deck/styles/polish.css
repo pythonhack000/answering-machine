@@ -334,3 +334,19 @@
 
 /* The Haunted word sits before the caller's name with its own space. */
 .track [data-marker="haunted"] { margin-right: 0.45em; font-style: italic; opacity: 0.8; }
+
+/* ---------- Demo deck: a red Dymo strip above the machine ---------- */
+body > .note[data-role="demo-banner"] {
+  display: block;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin: 18px auto 0;
+  padding: 6px 14px 5px;
+  border-radius: 3px;
+  font: 600 12px/1.4 "Michroma", "Instrument Sans", system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-align: center;
+  color: #fff;
+  background: #c8231c;
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.25);
+}

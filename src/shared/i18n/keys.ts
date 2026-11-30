@@ -231,7 +231,9 @@ export type DeckKey =
   | 'deck_error_not_live'
   | 'deck_error_busy'
   | 'deck_error_stale'
-  | 'deck_error_setup_closed';
+  | 'deck_error_setup_closed'
+  // Demo deck banner
+  | 'deck_demo_banner';
 
 export type I18nKey = TemplateI18nKey | PageKey | UiKey | DeckKey;
 

@@ -8,8 +8,8 @@
 //      400, 401, 403, 404, 405, 409, 413, 415, 429 and 503),
 //   3. answers with a body that parses as JSON, except for the three response kinds that are not
 //      JSON by design: a static response (not reachable through the Worker, so none here), the
-//      greeting clip (`GET /api/call/greeting-clip`, audio bytes) and the deck page (`/d/*`,
-//      HTML). A 204 has an empty body. Every error body is the fixed `ApiError` shape
+//      greeting clip (`GET /api/call/greeting-clip`, audio bytes) and the deck page (`/d/*` and
+//      the public `/demo`, HTML). A 204 has an empty body. Every error body is the fixed `ApiError` shape
 //      `{ error: { code, message } }` (US-02.6),
 //   4. never reports an unexpected exception: no `unhandled` log event, and no 500.
 //
@@ -458,7 +458,7 @@ async function expectWellBehaved(app: App, request: Request, logs: string[]): Pr
       response.status >= 200 &&
       response.status < 300 &&
       !isJson &&
-      (pathname.startsWith('/d/') || pathname === '/api/call/greeting-clip');
+      (pathname.startsWith('/d/') || pathname === '/demo' || pathname === '/api/call/greeting-clip');
     if (response.status === 204) {
       expect(text, `204 with a body for ${method} ${pathname}`).toBe('');
     } else if (!exempt) {

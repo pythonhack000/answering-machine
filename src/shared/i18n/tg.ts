@@ -300,4 +300,7 @@ export const TG: Table = {
   deck_error_busy: 'Автоҷавобдиҳанда банд аст. Лутфан, баъди як лаҳза боз кӯшиш кунед.', // TODO(native review)
   deck_error_stale: 'Ҳангоми дидани шумо маълумот тағйир ёфт. Лента нав шуд.', // TODO(native review)
   deck_error_setup_closed: 'Танзимоти аввалия аллакай баста шудааст.', // TODO(native review)
+
+  // Demo deck banner.
+  deck_demo_banner: 'Пулти намоишӣ: ду занги сабтшудаи намуна. Дар ин ҷо чизе нигоҳ дошта намешавад.', // TODO(native review)
 };

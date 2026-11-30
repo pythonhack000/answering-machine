@@ -101,4 +101,8 @@ export const ROUTES: readonly Route[] = [
 
   // Deck page. The token in the path is checked at login, not here.
   { method: 'GET', pattern: '/d/:token', auth: 'none', body: 'none', maxBytes: 0, bucket: null, handler: handleDeckPage },
+
+  // Public demo deck for judges. Same page as /d/:token. The deck app decides it is the demo
+  // from the path and runs on recorded sample calls, so no owner API call is made.
+  { method: 'GET', pattern: '/demo', auth: 'none', body: 'none', maxBytes: 0, bucket: null, handler: handleDeckPage },
 ];

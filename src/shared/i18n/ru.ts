@@ -295,4 +295,7 @@ export const RU: Table = {
   deck_error_busy: 'Автоответчик занят. Попробуйте через минуту.', // TODO(native review)
   deck_error_stale: 'Пока вы смотрели, данные изменились. Лента обновлена.', // TODO(native review)
   deck_error_setup_closed: 'Настройка уже закрыта.', // TODO(native review)
+
+  // Demo deck banner.
+  deck_demo_banner: 'Демо-дека: два записанных звонка для примера. Здесь ничего не сохраняется.', // TODO(native review)
 };

@@ -296,4 +296,7 @@ export const EN: Table = {
   deck_error_busy: 'The machine is busy. Please try again in a moment.',
   deck_error_stale: 'This changed while you were looking. The tape was refreshed.',
   deck_error_setup_closed: 'Setup is already closed.',
+
+  // Demo deck banner.
+  deck_demo_banner: 'Demo deck: two recorded sample calls. Nothing you do here is saved.',
 };

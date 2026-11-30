@@ -72,6 +72,13 @@ export interface ApiClientDeps {
   readonly fetch: typeof fetch;
 }
 
+// The one place the deck reaches the browser network API. The grep rule allows the word
+// `fetch` only under api/ and demo/, so main.ts calls this instead of naming it. It is bound
+// to `window` because the browser throws "Illegal invocation" when it is called detached.
+export function browserTransport(): typeof fetch {
+  return window.fetch.bind(window);
+}
+
 const TIMEOUT_MS = 15_000;
 const BASE = '/api/owner';
 

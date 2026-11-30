@@ -15,6 +15,10 @@ const TEXT_EXTENSIONS = ['.ts', '.tsx', '.js', '.mjs', '.css', '.html'] as const
 
 const VIEW_PREFIX = 'src/web/deck/view/';
 const API_PREFIX = 'src/web/deck/api/';
+// The public demo deck swaps the owner API for fixtures. Its fetch stand-in is a
+// deliberate alternate transport and only reads /demo/voice/ files, so it may
+// mention `fetch`. This exempts the fetch rule only; every other rule applies.
+const DEMO_PREFIX = 'src/web/deck/demo/';
 const DECK_HTML = 'src/web/deck/deck.html';
 
 // Anywhere under src/web/deck/ (Requirement 16.3).
@@ -83,7 +87,13 @@ export function findViolations(file: string, text: string): Violation[] {
   }
 
   // view/ already reports `fetch` as impure, so it is not reported twice.
-  if (!inView && !file.startsWith(API_PREFIX) && FETCH_ANY.test(text)) {
+  // api/ and demo/ are the only places allowed to touch the network (see DEMO_PREFIX).
+  if (
+    !inView &&
+    !file.startsWith(API_PREFIX) &&
+    !file.startsWith(DEMO_PREFIX) &&
+    FETCH_ANY.test(text)
+  ) {
     found.push({ file, rule: 'fetch_outside_api', detail: 'fetch' });
   }
 
@@ -192,6 +202,18 @@ describe('src/web/deck source rules', () => {
       ]);
       expect(findViolations('src/web/deck/main.ts', 'window.fetch(u)')).toHaveLength(1);
       expect(findViolations('src/web/deck/dom/shell.ts', 'prefetchTracks(); refetched = 1')).toEqual([]);
+    });
+
+    it('allows fetch under demo/ but keeps every other rule there', () => {
+      expect(findViolations('src/web/deck/demo/demo-fetch.ts', "staticFetch('/demo/voice/a.mp3'); fetch(u)")).toEqual([]);
+      expect(findViolations('src/web/deck/demo/demo-fetch.ts', 'el.innerHTML = x;')).toEqual([
+        { file: 'src/web/deck/demo/demo-fetch.ts', rule: 'banned', detail: 'innerHTML' },
+      ]);
+      expect(findViolations('src/web/deck/demo/demo-fetch.ts', 'eval("1")').map((v) => v.rule)).toEqual(['eval']);
+      // Only the exact directory is exempt.
+      expect(findViolations('src/web/deck/demo-extra/x.ts', 'fetch(u)').map((v) => v.rule)).toEqual([
+        'fetch_outside_api',
+      ]);
     });
 
     it('flags inline style attributes and style blocks in deck.html only', () => {
