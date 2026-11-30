@@ -225,7 +225,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - _Requirements: 7.1, 7.2, 7.3, 7.5, 7.6, 7.7, 10.7_
 
 - [ ] 8. DOM shell (thin)
-  - [ ] 8.1 D45 (test) Write `test/web/deck/dom/render-text.property.test.ts`
+  - [x] 8.1 D45 (test) Write `test/web/deck/dom/render-text.property.test.ts`
     - **Property 15: Markup characters in caller-derived text render as text, never as elements**
     - Use a jsdom container and arbitrary strings that include `<`, `>`, `&`, `"` and `'`
     - **Validates: Requirements 16.8, 4.9**
