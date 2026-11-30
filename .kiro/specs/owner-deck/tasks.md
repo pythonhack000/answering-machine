@@ -114,7 +114,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Add examples for the From, Phone and Language lines, the ticks, the UNCLASSIFIED reason line, the haunt line and the SCAM Reason_Line-first order
     - **Validates: Requirements 4.2, 4.3, 4.4, 4.5, 4.6, 4.11, 4.14, 5.1, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10, 5.11, 6.5**
 
-  - [ ] 3.12 D22 (impl) Write `src/web/deck/view/slip.ts`
+  - [x] 3.12 D22 (impl) Write `src/web/deck/view/slip.ts`
     - `buildSlipView`, `telHref`, `phoneLine` and `actionList`, using `pickCallerName`, `dangerStateOf` and `looksLikeUrlOrPhone`
     - Keep the file under 200 lines
     - _Requirements: 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.11, 4.12, 5.1, 5.2, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10, 5.11_
