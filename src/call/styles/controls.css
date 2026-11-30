@@ -81,34 +81,51 @@
 /* ---------- Language chips: at least 44 CSS pixels (US-03.1, US-19.5) ---------- */
 
 .langs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(3.25rem, 1fr);
+  gap: 0;
+  padding: 4px;
+  border-radius: 12px;
+  background: #2a2521;
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.55), 0 1px 0 rgb(255 255 255 / 0.5);
 }
 
+/* A three-position switch on the machine: the chosen position is a raised cream key. */
 .chip {
   min-height: 2.75rem;
   min-width: 2.75rem;
-  padding: 0 1rem;
+  padding: 0 0.875rem;
   border: 0;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 0.08);
-  font-family: "Instrument Sans", system-ui, sans-serif;
-  font-size: 0.9375rem;
-  font-weight: 600;
+  border-radius: 9px;
+  background: transparent;
+  font-family: "Michroma", "Instrument Sans", system-ui, sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
   line-height: 1;
-  color: var(--ink);
+  color: rgb(241 235 223 / 0.6);
   cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+}
+
+.chip:hover {
+  color: #f1ebdf;
 }
 
 .chip:active {
-  background: rgb(0 0 0 / 0.2);
+  background: rgb(255 255 255 / 0.08);
 }
 
-/* The selected chip is told by aria-pressed, as in call.html. */
+/* The selected position is told by aria-pressed, as in call.html. */
 .chip[aria-pressed="true"] {
-  background: var(--ink);
-  color: #fff;
+  background: linear-gradient(#f4eee3, #ddd4c4);
+  color: #2a2521;
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.45), inset 0 1px 0 #fff;
+}
+
+.chip:focus-visible {
+  outline: 3px solid #e0a72f;
+  outline-offset: 2px;
 }
 
 /* ---------- Talk button (US-12.1, US-12.2, US-12.9) ---------- */
