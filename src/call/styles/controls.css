@@ -1,0 +1,180 @@
+/* Controls of the call page: the big and quiet buttons, the language chips, the
+   talk button, Yes and No, the hint and the 3 x 4 keypad. Same look as
+   docs/design/call.html. Static rules only. Press states are plain colours and
+   shadows; the press movement and every transition live in motion.css, so with
+   reduced motion a pressed button still looks pressed (US-20.1, US-20.2). */
+
+.controls {
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* One panel is visible at a time (toggled with `hidden`, design 11.3). Each
+   panel stacks its buttons the same way the .controls grid does. */
+.controls > div {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+/* ---------- Primary button: at least 64 CSS pixels (US-05.1, US-19.5) ---------- */
+
+.big {
+  min-height: 4rem;
+  width: 100%;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-family: "Instrument Sans", system-ui, sans-serif;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow:
+    0 5px 0 #000,
+    0 10px 18px rgb(0 0 0 / 0.3);
+}
+
+/* Pressed: a plain colour and a flat shadow. The downward shift is motion.css. */
+.big:active {
+  background: #000;
+  box-shadow: 0 1px 0 #000;
+}
+
+.big:disabled {
+  background: #6b665e;
+  color: #ece6d6;
+  cursor: default;
+  box-shadow: 0 2px 0 #3a352c;
+}
+
+/* ---------- Quiet button: at least 48 CSS pixels (US-16.5, US-19.5) ---------- */
+
+.quiet {
+  min-height: 3rem;
+  width: 100%;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px rgb(38 35 31 / 0.35);
+  font-family: "Instrument Sans", system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.quiet:active {
+  background: rgb(38 35 31 / 0.18);
+}
+
+.quiet:disabled {
+  color: var(--muted);
+  box-shadow: inset 0 0 0 2px rgb(38 35 31 / 0.2);
+  cursor: default;
+}
+
+/* ---------- Language chips: at least 44 CSS pixels (US-03.1, US-19.5) ---------- */
+
+.langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.08);
+  font-family: "Instrument Sans", system-ui, sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.chip:active {
+  background: rgb(0 0 0 / 0.2);
+}
+
+/* The selected chip is told by aria-pressed, as in call.html. */
+.chip[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* ---------- Talk button (US-12.1, US-12.2, US-12.9) ---------- */
+
+/* Touch properties: no scroll or zoom gesture takes the finger, no iOS callout,
+   no text selection. The contextmenu handler is in events.ts. Together with
+   pointer capture they keep a drifting thumb from ending the recording. */
+#btn-talk {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Held: dark red, with the label "Release when done" as well, so the state does
+   not rest on colour alone (US-21.5). */
+.big--talk.is-held,
+#btn-talk.is-held,
+#btn-talk[aria-pressed="true"] {
+  background: #7a1410;
+  box-shadow: 0 1px 0 #000;
+}
+
+/* ---------- Yes and No (US-14.4) ---------- */
+
+#yesno {
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* ---------- Hint line (hold_hint, send_failed, number_noted) ---------- */
+
+#hint {
+  margin: 0;
+  min-height: 1.5em;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--ink);
+}
+
+/* ---------- Keypad: 3 x 4 grid, keys at least 52 CSS pixels (US-15.2) ---------- */
+
+.pad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.pad button {
+  min-height: 3.25rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.75rem;
+  background: linear-gradient(180deg, #4a4741, #2f2d29);
+  color: #ebe6da;
+  font-family: "Michroma", "Arial", sans-serif;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #191816;
+}
+
+/* Pressed: a flat darker face. The small drop is motion.css. */
+.pad button:active {
+  background: #1f1d1a;
+  box-shadow: 0 1px 0 #191816;
+}
