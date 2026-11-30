@@ -133,8 +133,8 @@ Deviations from `design.md`, all small and made to keep one file per task:
 - [x] **P78** `src/call/io/speech-port.ts` (impl). Makes P77 green.
 - [x] **P79** `test/call/clip-port.test.ts` (test). With a fake `fetch` and audio element: 200 plays from an object URL and revokes it on end, on error and on fallback; 404, a network failure and an oversized body (above `CLIP_MAX_BYTES`) give `missing` or `failed`; `canPlayType` empty gives `canPlay: false`; the 3 s start timeout; `unlock` plays `silentWav()` from a `blob:` URL on the same element and revokes it; nothing is stored or logged. Refs: US-10.3, US-10.5, R-12, D9.
 - [x] **P80** `src/call/io/clip-port.ts` (impl). Makes P79 green.
-- [ ] **P81** `test/call/device-id.test.ts` (test). With `DEVICE_ID_ENABLED` false: no storage read or write and no id. With it injected as true: 22 characters from `[A-Za-z0-9_-]`, 16 random bytes, created only on first use, reused from storage, and a throwing storage gives no id and no error. Refs: US-06, C-4.
-- [ ] **P82** `src/call/io/device-id.ts` (impl). `getDeviceId(env)`. The only file allowed to touch storage. Makes P81 green.
+- [x] **P81** `test/call/device-id.test.ts` (test). With `DEVICE_ID_ENABLED` false: no storage read or write and no id. With it injected as true: 22 characters from `[A-Za-z0-9_-]`, 16 random bytes, created only on first use, reused from storage, and a throwing storage gives no id and no error. Refs: US-06, C-4.
+- [x] **P82** `src/call/io/device-id.ts` (impl). `getDeviceId(env)`. The only file allowed to touch storage. Makes P81 green.
 - [ ] **P83** `src/call/io/clock.ts` (impl, one adapter). `now`, `setTimeout`, `clearTimeout` over `performance.now` and `window`. Exercised by P86 (fake clock) and `tsc`.
 - [ ] **P84** `src/call/io/probe.ts` (impl, one adapter). Builds the `Probe` from `window` and `navigator`. Exercised by `tsc`, P36 (the logic) and the checklist.
 - **Gate 6:** vitest green, typecheck green.
