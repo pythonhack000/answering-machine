@@ -16,7 +16,8 @@ import { createClock } from './io/clock';
 import { createProbe } from './io/probe';
 import type { Ports } from './io/ports';
 import { createSpeechPort } from './io/speech-port';
-import type { NativeVoice, SynthLike, UtteranceLike } from './io/speech-port';
+import type { AudioLike, NativeVoice, SynthLike, TtsReply, UtteranceLike } from './io/speech-port';
+import type { Controller } from './ui/controller';
 import type { Lang } from '../core/types';
 import { checkSupport } from './model/support';
 import { pageFromSearch } from '../shared/pages';
@@ -106,6 +107,55 @@ function createClipAudio(): ClipAudio {
   };
 }
 
+// The neural voice element (speech-port AudioLike). One element, created inside the Call tap so
+// iOS ties it to the gesture. Each line's blob gets an object URL, revoked when the line ends,
+// is stopped, or is replaced.
+function createNeuralAudio(): AudioLike {
+  const el = new Audio();
+  let url: string | null = null;
+  const revoke = (): void => {
+    if (url !== null) URL.revokeObjectURL(url);
+    url = null;
+  };
+  return {
+    get playbackRate(): number {
+      return el.playbackRate;
+    },
+    set playbackRate(v: number) {
+      el.playbackRate = v;
+    },
+    get onplaying(): (() => void) | null {
+      return el.onplaying === null ? null : (): void => undefined;
+    },
+    set onplaying(fn: (() => void) | null) {
+      el.onplaying = fn === null ? null : (): void => fn();
+    },
+    get onended(): (() => void) | null {
+      return el.onended === null ? null : (): void => undefined;
+    },
+    set onended(fn: (() => void) | null) {
+      el.onended = fn === null ? null : (): void => fn();
+    },
+    get onerror(): (() => void) | null {
+      return el.onerror === null ? null : (): void => undefined;
+    },
+    set onerror(fn: (() => void) | null) {
+      el.onerror = fn === null ? null : (): void => fn();
+    },
+    setBlob(blob: Blob): void {
+      revoke();
+      url = URL.createObjectURL(blob);
+      el.src = url;
+    },
+    play: (): Promise<void> => el.play(),
+    stop(): void {
+      el.pause();
+      el.removeAttribute('src');
+      revoke();
+    },
+  };
+}
+
 function createRecorder(stream: StreamLike, mime: string): RecorderLike {
   const rec = new MediaRecorder(stream as unknown as MediaStream, mime === '' ? undefined : { mimeType: mime });
   return {
@@ -163,11 +213,30 @@ function boot(): void {
     sleep: (ms: number): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, ms)),
   });
 
+  // The speech port needs the call token for /api/call/tts, and the controller (which owns the
+  // model) is built after the port. The reference is filled in below.
+  let controllerRef: Controller | null = null;
+
   const speech = createSpeechPort({
     synth: createSynth(),
     createUtterance: (text: string): UtteranceLike => new SpeechSynthesisUtterance(text),
     setTimeout: clock.setTimeout,
     clearTimeout: clock.clearTimeout,
+    fetchTts: (text: string, lang: 'en', signal: AbortSignal): Promise<TtsReply> => {
+      const stage = controllerRef?.model().stage;
+      // No live call, no token: the port falls back to the browser voice for this line.
+      if (stage === undefined || stage.tag !== 'live') return Promise.reject(new Error('no live call'));
+      return doFetch('/api/call/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Call-Token': stage.live.wire.token },
+        body: JSON.stringify({ text, lang }),
+        credentials: 'omit',
+        cache: 'no-store',
+        referrerPolicy: 'no-referrer',
+        signal,
+      });
+    },
+    createAudio: createNeuralAudio,
   });
 
   const clip = createClipPort({
@@ -200,6 +269,7 @@ function boot(): void {
     support,
     reducedMotion: reducedQuery.matches,
   });
+  controllerRef = controller;
 
   attachEvents({
     doc: document,

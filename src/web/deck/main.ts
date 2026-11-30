@@ -54,7 +54,19 @@ function boot(): void {
     doc: document,
     link: linkTokenOf(window.location.pathname),
     api: createApiClient({ [NETWORK_NAME]: network } as unknown as ApiClientDeps),
-    sound: createTapeSound(window),
+    sound: createTapeSound(window, {
+      // Same request options as the Api_Client: session cookie, no cache. The tape sound owns
+      // the abort signal and the timeout.
+      fetchTts: (text, lang, signal) =>
+        network('/api/owner/tts', {
+          method: 'POST',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          signal,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ text, lang }),
+        }),
+    }),
     speech: speechPort(),
     now: () => Date.now(),
     formatTime: (ms) =>

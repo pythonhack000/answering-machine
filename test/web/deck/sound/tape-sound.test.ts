@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTapeSound } from '../../../../src/web/deck/sound/tape-sound';
 
 // Requirements 13.2, 13.7, 13.8. A recording fake of the Web Audio graph.
@@ -222,7 +222,7 @@ class FakeUtterance {
   voice: FakeVoice | null = null;
   onstart: (() => void) | null = null;
   onend: (() => void) | null = null;
-  onerror: (() => void) | null = null;
+  onerror: ((ev?: { readonly error?: string }) => void) | null = null;
 
   constructor(readonly text: string) {}
 }
@@ -278,16 +278,31 @@ class FakeSynth {
 const SAMANTHA = voice('Samantha');
 const DANIEL = voice('Daniel');
 
+// playScript waits a short delay after its one cancel before the first line (the module's
+// cancel-to-speak gap, 80 ms, not exported). This is comfortably above it and far below the
+// per-line watchdog (4 s minimum), so advancing by it never fires a watchdog.
+const PAST_CANCEL_GAP_MS = 500;
+
 function scriptRig(voices: readonly FakeVoice[] = [DANIEL, SAMANTHA]): {
   synth: FakeSynth;
   sound: ReturnType<typeof createTapeSound>;
+  raw: ReturnType<typeof createTapeSound>;
 } {
   const synth = new FakeSynth(voices);
   const win = {
     speechSynthesis: synth,
     SpeechSynthesisUtterance: FakeUtterance,
   } as unknown as Parameters<typeof createTapeSound>[0];
-  return { synth, sound: createTapeSound(win) };
+  const raw = createTapeSound(win);
+  // Starts the script, then lets the cancel-to-speak delay pass so the first line is spoken.
+  const sound: ReturnType<typeof createTapeSound> = {
+    ...raw,
+    playScript: (lines, opts) => {
+      raw.playScript(lines, opts);
+      vi.advanceTimersByTime(PAST_CANCEL_GAP_MS);
+    },
+  };
+  return { synth, sound, raw };
 }
 
 const SCRIPT = [
@@ -298,6 +313,33 @@ const SCRIPT = [
 ] as const;
 
 describe('playScript', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('cancels at once but speaks the first line only after the cancel-to-speak delay', () => {
+    const { synth, raw } = scriptRig();
+    raw.playScript(SCRIPT, { onDone: () => {} });
+    expect(synth.cancels).toBe(1);
+    expect(synth.spoken).toHaveLength(0);
+    vi.advanceTimersByTime(PAST_CANCEL_GAP_MS);
+    expect(synth.spoken.map((u) => u.text)).toEqual([SCRIPT[0].text]);
+    expect(synth.cancels).toBe(1);
+  });
+
+  it('retries a line that errors canceled before start, after a gap, without cancelling again', () => {
+    const { synth, sound } = scriptRig();
+    sound.playScript(SCRIPT.slice(0, 1), { onDone: () => {} });
+    synth.last().onerror?.({ error: 'canceled' });
+    expect(synth.spoken).toHaveLength(1);
+    vi.advanceTimersByTime(PAST_CANCEL_GAP_MS);
+    expect(synth.spoken.map((u) => u.text)).toEqual([SCRIPT[0].text, SCRIPT[0].text]);
+    expect(synth.cancels).toBe(1);
+  });
+
   it('cancels once per script, not once per line', () => {
     const { synth, sound } = scriptRig();
     sound.playScript(SCRIPT, { onDone: () => {} });

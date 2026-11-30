@@ -57,6 +57,7 @@ interface Rig {
   readonly log: string[];
   readonly timers: Timer[];
   readonly listeners: Set<() => void>;
+  readonly audio: FakeAudio;
   setVoices(v: readonly NativeVoice[]): void;
   setBusy(state: { speaking?: boolean; pending?: boolean }): void;
   fireVoicesChanged(): void;
@@ -69,6 +70,49 @@ interface RigOptions {
   readonly pending?: boolean;
   /** Makes `synth.speak` throw. */
   readonly speakThrows?: boolean;
+  /** Turns the neural English path on. Without it the env has no `fetchTts` or `createAudio`. */
+  readonly neural?: (text: string, lang: 'en', signal: AbortSignal) => Promise<TtsReplyFake>;
+}
+
+interface TtsReplyFake {
+  readonly status: number;
+  blob(): Promise<Blob>;
+}
+
+interface FakeAudio {
+  playbackRate: number;
+  onplaying: (() => void) | null;
+  onended: (() => void) | null;
+  onerror: (() => void) | null;
+  readonly blobs: Blob[];
+  plays: number;
+  stops: number;
+  setBlob(blob: Blob): void;
+  play(): Promise<void>;
+  stop(): void;
+}
+
+function makeAudio(): FakeAudio {
+  const a: FakeAudio = {
+    playbackRate: 1,
+    onplaying: null,
+    onended: null,
+    onerror: null,
+    blobs: [],
+    plays: 0,
+    stops: 0,
+    setBlob: (b) => {
+      a.blobs.push(b);
+    },
+    play: () => {
+      a.plays += 1;
+      return Promise.resolve();
+    },
+    stop: () => {
+      a.stops += 1;
+    },
+  };
+  return a;
 }
 
 function makeRig(opts: RigOptions = {}): Rig {
@@ -80,8 +124,12 @@ function makeRig(opts: RigOptions = {}): Rig {
   const timers: Timer[] = [];
   const listeners = new Set<() => void>();
   let nextTimer = 1;
+  const audio = makeAudio();
+  const neuralEnv =
+    opts.neural === undefined ? {} : { fetchTts: opts.neural, createAudio: () => audio };
 
   const env: SpeechEnv = {
+    ...neuralEnv,
     synth: {
       get speaking() {
         return speaking;
@@ -133,6 +181,7 @@ function makeRig(opts: RigOptions = {}): Rig {
     log,
     timers,
     listeners,
+    audio,
     setVoices: (v) => {
       voices = v;
     },
@@ -340,15 +389,21 @@ describe('speak', () => {
       expect(rig.log).toEqual(['speak']);
     });
 
-    it('cancels first while speaking', () => {
+    // Replaced on purpose: the line used to be spoken in the same tick as cancel().
+    // Chrome kills such a line, so it now starts only after the 80 ms gap timer fires.
+    it('cancels first while speaking, and speaks only after the gap', () => {
       const rig = makeRig({ speaking: true });
       rig.port.speak(plan(), handlers());
+      expect(rig.log).toEqual(['cancel']);
+      fireGap(rig);
       expect(rig.log).toEqual(['cancel', 'speak']);
     });
 
-    it('cancels first while an utterance is pending', () => {
+    it('cancels first while an utterance is pending, and speaks only after the gap', () => {
       const rig = makeRig({ pending: true });
       rig.port.speak(plan(), handlers());
+      expect(rig.log).toEqual(['cancel']);
+      fireGap(rig);
       expect(rig.log).toEqual(['cancel', 'speak']);
     });
 
@@ -359,7 +414,8 @@ describe('speak', () => {
       rig.port.speak(plan(), handlers());
       rig.setBusy({ speaking: false });
       rig.port.speak(plan(), handlers());
-      expect(rig.log).toEqual(['speak', 'cancel', 'speak', 'speak']);
+      // The third line replaces the one waiting for the gap, so only it is spoken.
+      expect(rig.log).toEqual(['speak', 'cancel', 'speak']);
     });
   });
 
@@ -479,8 +535,328 @@ describe('speak retry when the utterance never starts', () => {
     rig.setBusy({ speaking: true });
     rig.port.speak(plan({ text: 'Next line.' }), handlers());
     rig.spoken[0]?.onend?.();
+    // The first line is over without a retry. Only the next line is spoken, after the gap.
+    expect(rig.spoken).toHaveLength(1);
+    fireGap(rig);
     expect(rig.spoken).toHaveLength(2);
+    expect(rig.spoken[1]?.text).toBe('Next line.');
     expect(first.ends).toBe(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// cancel gap, unlock queueing and 'canceled' retries
+// ---------------------------------------------------------------------------
+
+const CANCEL_GAP_MS = 80;
+
+/** Index of the newest gap timer that has not fired or been cleared, or -1. */
+function gapIndex(rig: Rig): number {
+  for (let i = rig.timers.length - 1; i >= 0; i -= 1) {
+    const t = rig.timers[i];
+    if (t !== undefined && t.ms === CANCEL_GAP_MS && !t.cleared && !t.fired) return i;
+  }
+  return -1;
+}
+
+function fireGap(rig: Rig): void {
+  const i = gapIndex(rig);
+  expect(i).toBeGreaterThanOrEqual(0);
+  rig.fireTimer(i);
+}
+
+function failWith(u: FakeUtterance | undefined, error: string): void {
+  (u?.onerror as ((ev: { error: string }) => void) | null | undefined)?.({ error });
+}
+
+describe('unlock then speak', () => {
+  it('queues the line behind the unlock utterance without calling cancel', () => {
+    const rig = makeRig();
+    rig.port.unlock();
+    // The synth now reports the silent unlock utterance as speaking.
+    rig.setBusy({ speaking: true });
+    rig.port.speak(plan(), handlers());
+
+    expect(rig.log).toEqual(['speak', 'speak']);
+    expect(rig.log).not.toContain('cancel');
+    expect(rig.spoken).toHaveLength(2);
+    expect(rig.spoken[0]?.text).toBe('');
+    expect(rig.spoken[1]?.text).toBe('Who is calling, please?');
+    expect(gapIndex(rig)).toBe(-1);
+  });
+
+  it('queues the line when the unlock utterance is only pending', () => {
+    const rig = makeRig();
+    rig.port.unlock();
+    rig.setBusy({ pending: true });
+    rig.port.speak(plan(), handlers());
+    expect(rig.log).toEqual(['speak', 'speak']);
+  });
+
+  it('cancels again once a real line is in the way', () => {
+    const rig = makeRig();
+    rig.port.unlock();
+    rig.setBusy({ speaking: true });
+    rig.port.speak(plan({ text: 'First.' }), handlers());
+    rig.port.speak(plan({ text: 'Second.' }), handlers());
+    expect(rig.log).toEqual(['speak', 'speak', 'cancel']);
+  });
+});
+
+describe('speak while a real line is speaking', () => {
+  it('cancels, then starts the new line only after the delay', () => {
+    const rig = makeRig();
+    const first = handlers();
+    rig.port.speak(plan({ text: 'First.' }), first);
+    rig.spoken[0]?.onstart?.();
+    rig.setBusy({ speaking: true });
+
+    const second = handlers();
+    rig.port.speak(plan({ text: 'Second.' }), second);
+
+    expect(rig.log).toEqual(['speak', 'cancel']);
+    expect(rig.spoken).toHaveLength(1);
+    const i = gapIndex(rig);
+    expect(i).toBeGreaterThanOrEqual(0);
+    expect(rig.timers[i]?.ms).toBe(CANCEL_GAP_MS);
+
+    rig.fireTimer(i);
+    expect(rig.log).toEqual(['speak', 'cancel', 'speak']);
+    expect(rig.spoken).toHaveLength(2);
+    expect(rig.spoken[1]?.text).toBe('Second.');
+  });
+
+  it('reports the cancelled first line once and does not retry it', () => {
+    const rig = makeRig();
+    const first = handlers();
+    rig.port.speak(plan({ text: 'First.' }), first);
+    rig.spoken[0]?.onstart?.();
+    rig.setBusy({ speaking: true });
+    rig.port.speak(plan({ text: 'Second.' }), handlers());
+
+    failWith(rig.spoken[0], 'interrupted');
+    expect(first.errors).toBe(1);
+    expect(first.ends).toBe(0);
+
+    fireGap(rig);
+    expect(rig.spoken).toHaveLength(2);
+  });
+
+  it('drops a line still waiting for the gap when a newer line arrives, with one onError', () => {
+    const rig = makeRig({ speaking: true });
+    const waiting = handlers();
+    rig.port.speak(plan({ text: 'Waiting.' }), waiting);
+    const waitingTimer = gapIndex(rig);
+
+    rig.port.speak(plan({ text: 'Newer.' }), handlers());
+    expect(waiting.errors).toBe(1);
+    expect(rig.timers[waitingTimer]?.cleared).toBe(true);
+  });
+
+  it('cancel() during the gap stops the waiting line from ever being spoken', () => {
+    const rig = makeRig({ speaking: true });
+    const h = handlers();
+    rig.port.speak(plan(), h);
+    const i = gapIndex(rig);
+    rig.port.cancel();
+    expect(h.errors).toBe(1);
+    expect(rig.timers[i]?.cleared).toBe(true);
+    rig.fireTimer(i);
+    expect(rig.spoken).toHaveLength(0);
+  });
+});
+
+describe("error 'canceled' that we did not cause", () => {
+  it('retries the line after the gap and then speaks it', () => {
+    const rig = makeRig();
+    const h = handlers();
+    rig.port.speak(plan(), h);
+    failWith(rig.spoken[0], 'canceled');
+
+    // Nothing is reported yet, and the retry waits for the gap.
+    expect(h.errors).toBe(0);
+    expect(h.ends).toBe(0);
+    expect(rig.spoken).toHaveLength(1);
+    expect(rig.log).not.toContain('cancel');
+
+    fireGap(rig);
+    expect(rig.spoken).toHaveLength(2);
+    expect(rig.spoken[1]?.text).toBe('Who is calling, please?');
+    expect(rig.log).not.toContain('cancel');
+
+    rig.spoken[1]?.onstart?.();
+    rig.spoken[1]?.onend?.();
+    expect(h.ends).toBe(1);
+    expect(h.errors).toBe(0);
+  });
+
+  it('retries first with the same voice, then with the engine default', () => {
+    const rig = makeRig({ voices: [EN] });
+    const info = { name: 'Alex', lang: 'en-US', localService: true, isDefault: true };
+    const h = handlers();
+    rig.port.speak(plan({ voice: info }), h);
+    expect(rig.spoken[0]?.voice).toBe(EN);
+
+    failWith(rig.spoken[0], 'canceled');
+    fireGap(rig);
+    expect(rig.spoken[1]?.voice).toBe(EN);
+
+    failWith(rig.spoken[1], 'canceled');
+    fireGap(rig);
+    expect(rig.spoken).toHaveLength(3);
+    expect(rig.spoken[2]?.voice).toBeNull();
+    expect(h.errors).toBe(0);
+  });
+
+  it('gives up with one onError after two retries', () => {
+    const rig = makeRig();
+    const h = handlers();
+    rig.port.speak(plan(), h);
+    failWith(rig.spoken[0], 'canceled');
+    fireGap(rig);
+    failWith(rig.spoken[1], 'canceled');
+    fireGap(rig);
+    failWith(rig.spoken[2], 'canceled');
+
+    expect(rig.spoken).toHaveLength(3);
+    expect(gapIndex(rig)).toBe(-1);
+    expect(h.errors).toBe(1);
+    expect(h.ends).toBe(0);
+  });
+
+  it('is not retried when our own cancel() caused it', () => {
+    const rig = makeRig();
+    const h = handlers();
+    rig.port.speak(plan(), h);
+    rig.port.cancel();
+    failWith(rig.spoken[0], 'canceled');
+    expect(gapIndex(rig)).toBe(-1);
+    expect(rig.spoken).toHaveLength(1);
+    expect(h.errors).toBe(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// neural English path
+// ---------------------------------------------------------------------------
+
+// The neural path awaits fetch, then blob(), then play(). Each await needs a few microtasks.
+async function settleNeural(): Promise<void> {
+  for (let i = 0; i < 10; i += 1) await Promise.resolve();
+}
+
+function okReply(): Promise<TtsReplyFake> {
+  return Promise.resolve({ status: 200, blob: () => Promise.resolve(new Blob(['audio'])) });
+}
+
+describe('neural English line', () => {
+  it('plays audio on a 200 answer and never calls speechSynthesis.speak', async () => {
+    const calls: string[] = [];
+    const rig = makeRig({
+      neural: (text) => {
+        calls.push(text);
+        return okReply();
+      },
+    });
+    const h = handlers();
+    rig.port.speak(plan(), h);
+    await settleNeural();
+
+    expect(calls).toEqual(['Who is calling, please?']);
+    expect(rig.audio.blobs).toHaveLength(1);
+    expect(rig.audio.plays).toBe(1);
+    expect(rig.log).not.toContain('speak');
+    expect(rig.spoken).toHaveLength(0);
+
+    rig.audio.onplaying?.();
+    rig.audio.onended?.();
+    expect(h.ends).toBe(1);
+    expect(h.errors).toBe(0);
+    expect(rig.log).not.toContain('speak');
+  });
+
+  it('falls back to speechSynthesis on a 503 answer', async () => {
+    const rig = makeRig({
+      neural: () => Promise.resolve({ status: 503, blob: () => Promise.resolve(new Blob([])) }),
+    });
+    const h = handlers();
+    rig.port.speak(plan(), h);
+    await settleNeural();
+
+    expect(rig.audio.plays).toBe(0);
+    expect(rig.log).toContain('speak');
+    expect(rig.spoken).toHaveLength(1);
+    expect(rig.spoken[0]?.text).toBe('Who is calling, please?');
+    expect(rig.spoken[0]?.lang).toBe('en-US');
+    // The fallback is silent to the caller of the port: no error yet, the line ends normally.
+    expect(h.errors).toBe(0);
+
+    rig.spoken[0]?.onstart?.();
+    rig.spoken[0]?.onend?.();
+    expect(h.ends).toBe(1);
+    expect(h.errors).toBe(0);
+  });
+
+  it('never calls fetchTts for a Russian line', async () => {
+    let fetches = 0;
+    const rig = makeRig({
+      neural: () => {
+        fetches += 1;
+        return okReply();
+      },
+    });
+    rig.port.speak(plan({ text: 'Кто звонит?', bcp47: 'ru-RU' }), handlers());
+    await settleNeural();
+
+    expect(fetches).toBe(0);
+    expect(rig.audio.plays).toBe(0);
+    expect(rig.spoken).toHaveLength(1);
+    expect(rig.spoken[0]?.lang).toBe('ru-RU');
+  });
+
+  it('cancel during audio stops it, reports one error and does not fall back', async () => {
+    const rig = makeRig({ neural: okReply });
+    const h = handlers();
+    rig.port.speak(plan(), h);
+    await settleNeural();
+    rig.audio.onplaying?.();
+    expect(rig.audio.plays).toBe(1);
+
+    rig.port.cancel();
+    expect(rig.audio.stops).toBeGreaterThanOrEqual(1);
+    expect(h.errors).toBe(1);
+    expect(h.ends).toBe(0);
+    expect(rig.log).toEqual(['cancel']);
+    expect(rig.spoken).toHaveLength(0);
+
+    // A late audio callback changes nothing.
+    rig.audio.onended?.();
+    await settleNeural();
+    expect(h.errors).toBe(1);
+    expect(h.ends).toBe(0);
+    expect(rig.spoken).toHaveLength(0);
+  });
+
+  it('cancel while the fetch is still pending does not fall back either', async () => {
+    let resolveReply: (r: TtsReplyFake) => void = () => undefined;
+    const rig = makeRig({
+      neural: () =>
+        new Promise<TtsReplyFake>((resolve) => {
+          resolveReply = resolve;
+        }),
+    });
+    const h = handlers();
+    rig.port.speak(plan(), h);
+    rig.port.cancel();
+    expect(h.errors).toBe(1);
+
+    resolveReply({ status: 200, blob: () => Promise.resolve(new Blob(['audio'])) });
+    await settleNeural();
+    expect(rig.audio.plays).toBe(0);
+    expect(rig.spoken).toHaveLength(0);
+    expect(rig.log).toEqual(['cancel']);
+    expect(h.errors).toBe(1);
+    expect(h.ends).toBe(0);
   });
 });
 

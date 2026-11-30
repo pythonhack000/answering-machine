@@ -101,6 +101,7 @@ describe('LIMITS (US-06.3, design D9)', () => {
       call_start: { limit: 10, windowMs: 3_600_000 },
       call_turn: { limit: 90, windowMs: 600_000 },
       call_event: { limit: 240, windowMs: 600_000 },
+      call_tts: { limit: 40, windowMs: 60_000 },
       check_message: { limit: 10, windowMs: 3_600_000 },
       owner_login: { limit: 5, windowMs: 900_000 },
       owner_api: { limit: 300, windowMs: 600_000 },

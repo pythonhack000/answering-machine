@@ -36,7 +36,33 @@ export interface TapeSoundWindow {
   readonly webkitAudioContext?: (new () => AudioContext) | undefined;
   readonly speechSynthesis?: SpeechSynthesis | undefined;
   readonly SpeechSynthesisUtterance?: (new (text: string) => SpeechSynthesisUtterance) | undefined;
+  /** Neural playback only. Without `Audio` and `URL` every line uses the browser voice. */
+  readonly Audio?: (new () => HTMLAudioElement) | undefined;
+  readonly URL?: Pick<typeof URL, 'createObjectURL' | 'revokeObjectURL'> | undefined;
 }
+
+/** What `fetchTts` resolves. A `Response` fits this shape. */
+export interface TtsReply {
+  readonly ok: boolean;
+  readonly status: number;
+  blob(): Promise<Blob>;
+}
+
+export interface TapeSoundDeps {
+  /**
+   * Fetches the neural English voice for one line (POST /api/owner/tts). Absent: every line uses
+   * the browser voice, as before. A rejection, a non-2xx, a 204 or an empty body all mean
+   * "use the browser voice for this line".
+   */
+  readonly fetchTts?: ((text: string, lang: 'en', signal: AbortSignal) => Promise<TtsReply>) | undefined;
+}
+
+// A slow synthesis must not leave the deck waiting: past this the line uses the browser voice.
+const TTS_TIMEOUT_MS = 10_000;
+// Possessed machine lines are slowed and pitched down, like the browser path.
+const POSSESSED_PLAYBACK_RATE = 0.8;
+// Chrome drops an utterance spoken right after cancel(). Wait this long before speaking.
+const CANCEL_GAP_MS = 80;
 
 // Engines expose no gender field, so the caller voice is picked by name. Only voices that are
 // not macOS novelty voices belong here.
@@ -126,7 +152,7 @@ function chooseVoices(
   return { machine, caller: callerInfo === null ? null : findRaw(raw, callerInfo) };
 }
 
-export function createTapeSound(win: TapeSoundWindow): TapeSound {
+export function createTapeSound(win: TapeSoundWindow, deps: TapeSoundDeps = {}): TapeSound {
   let graph: Graph | null = null;
   let hiss: Hiss | null = null;
 
@@ -267,10 +293,14 @@ export function createTapeSound(win: TapeSoundWindow): TapeSound {
     watchdog = null;
   }
 
+  // Neural state of the running script: in-flight requests and the one audio element.
+  let teardownRun: () => void = () => {};
+
   function stopScript(): void {
     session += 1;
     clearWatchdog();
     live = null;
+    teardownRun();
     try {
       win.speechSynthesis?.cancel();
     } catch {
@@ -284,6 +314,7 @@ export function createTapeSound(win: TapeSoundWindow): TapeSound {
     session += 1;
     const mine = session;
     clearWatchdog();
+    teardownRun();
     const queue = lines.filter((l) => l.text.trim() !== '');
     let finished = false;
     const finish = (): void => {
@@ -310,8 +341,154 @@ export function createTapeSound(win: TapeSoundWindow): TapeSound {
       // carry on
     }
 
-    // Chained rather than queued all at once: a retry must keep its place in the order.
+    // Neural voice: English machine lines only, and only when the deck passed fetchTts and the
+    // browser has Audio and object URLs. Caller lines always use the browser voice.
+    const fetchTts = deps.fetchTts;
+    const AudioCtor = win.Audio;
+    const urls = win.URL;
+    const neuralReady = fetchTts !== undefined && AudioCtor !== undefined && urls !== undefined;
+    const isNeural = (line: ScriptLine): boolean =>
+      neuralReady && line.role === 'machine' && appLang(line.lang) === 'en';
+
+    const blobs = new Map<number, Promise<Blob | null>>();
+    const controllers = new Set<AbortController>();
+    let audio: HTMLAudioElement | null = null;
+    let currentUrl: string | null = null;
+
+    // Stops the element and drops its handlers first, so clearing the source cannot raise 'error'.
+    const detach = (): void => {
+      if (audio !== null) {
+        audio.onended = null;
+        audio.onerror = null;
+        audio.onplaying = null;
+        try {
+          audio.pause();
+          audio.removeAttribute('src');
+        } catch {
+          // nothing to stop
+        }
+      }
+      if (currentUrl !== null) {
+        try {
+          urls?.revokeObjectURL(currentUrl);
+        } catch {
+          // nothing to revoke
+        }
+        currentUrl = null;
+      }
+    };
+    teardownRun = (): void => {
+      for (const c of controllers) c.abort();
+      controllers.clear();
+      blobs.clear();
+      detach();
+      audio = null;
+      teardownRun = () => {};
+    };
+
+    const fetchBlob = async (text: string): Promise<Blob | null> => {
+      if (fetchTts === undefined) return null;
+      const controller = new AbortController();
+      controllers.add(controller);
+      const timer = setTimeout(() => controller.abort(), TTS_TIMEOUT_MS);
+      try {
+        const res = await fetchTts(text, 'en', controller.signal);
+        if (!res.ok || res.status === 204) return null;
+        const blob = await res.blob();
+        return blob.size > 0 ? blob : null;
+      } catch {
+        return null;
+      } finally {
+        clearTimeout(timer);
+        controllers.delete(controller);
+      }
+    };
+
+    // One request per line, started early: the next English machine line is fetched while the
+    // current line plays, so the gap between lines stays short.
+    const blobFor = (index: number): Promise<Blob | null> => {
+      const hit = blobs.get(index);
+      if (hit !== undefined) return hit;
+      const line = queue[index];
+      const p = line !== undefined && isNeural(line) ? fetchBlob(line.text) : Promise.resolve(null);
+      blobs.set(index, p);
+      return p;
+    };
+    const prefetchAfter = (index: number): void => {
+      for (let j = index + 1; j < queue.length; j += 1) {
+        const next = queue[j];
+        if (next !== undefined && isNeural(next)) {
+          void blobFor(j);
+          return;
+        }
+      }
+    };
+
+    const speakNeural = (index: number, line: ScriptLine): void => {
+      let settled = false;
+      let started = false;
+      const advance = (): void => {
+        if (settled || mine !== session) return;
+        settled = true;
+        clearWatchdog();
+        detach();
+        speakAt(index + 1, true);
+      };
+      // Any failure before the line started: the browser voice says the same line, in place.
+      const fallback = (): void => {
+        if (settled || mine !== session) return;
+        settled = true;
+        clearWatchdog();
+        detach();
+        speakBrowser(index, true);
+      };
+      prefetchAfter(index);
+      void blobFor(index).then((blob) => {
+        if (settled || mine !== session) return;
+        if (blob === null || AudioCtor === undefined || urls === undefined) {
+          fallback();
+          return;
+        }
+        try {
+          // Created on first use inside the script and reused, so one element plays every line.
+          audio ??= new AudioCtor();
+          detach();
+          currentUrl = urls.createObjectURL(blob);
+          const el = audio;
+          el.onplaying = (): void => {
+            started = true;
+          };
+          el.onended = advance;
+          el.onerror = (): void => (started ? advance() : fallback());
+          el.src = currentUrl;
+          if (opts.possessed === true) {
+            el.playbackRate = POSSESSED_PLAYBACK_RATE;
+            el.preservesPitch = false;
+          }
+          // The engine may drop 'ended'. Move on without a retry.
+          watchdog = setTimeout(advance, estimateMs(line.text, opts.possessed === true ? POSSESSED_PLAYBACK_RATE : 1));
+          // play() rejects when the browser blocks audio outside a gesture. That is a failure.
+          void Promise.resolve(el.play()).catch(() => (started ? advance() : fallback()));
+        } catch {
+          fallback();
+        }
+      });
+    };
+
+    // Dispatcher. Chained rather than queued all at once: a retry must keep its place in the order.
+    // `withVoice` false is the browser retry, which never goes neural.
     const speakAt = (index: number, withVoice: boolean): void => {
+      if (mine !== session) return;
+      const line = queue[index];
+      if (line === undefined) {
+        finish();
+        return;
+      }
+      if (withVoice && isNeural(line)) speakNeural(index, line);
+      else speakBrowser(index, withVoice);
+    };
+
+    const speakBrowser = (index: number, withVoice: boolean, canceledRetried = false): void => {
       if (mine !== session) return;
       const line = queue[index];
       if (line === undefined) {
@@ -354,7 +531,18 @@ export function createTapeSound(win: TapeSoundWindow): TapeSound {
           started = true;
         };
         u.onend = next;
-        u.onerror = next;
+        u.onerror = (ev?: { readonly error?: string }): void => {
+          // 'canceled' we did not cause (our own cancels bump the session or settle the line
+          // first): the engine dropped a pending line. Retry it once after a gap.
+          if (ev?.error === 'canceled' && !started && !canceledRetried) {
+            if (settled || mine !== session) return;
+            settled = true;
+            clearWatchdog();
+            setTimeout(() => speakBrowser(index, withVoice, true), CANCEL_GAP_MS);
+            return;
+          }
+          next();
+        };
         live = u;
         watchdog = setTimeout(() => {
           // The engine dropped its events. Move on without a retry, because it may still be speaking.
@@ -376,7 +564,9 @@ export function createTapeSound(win: TapeSoundWindow): TapeSound {
         }
       }
     };
-    speakAt(0, true);
+    // Chrome kills an utterance spoken right after cancel(): it fires error 'canceled' before
+    // 'start'. The first line waits for the engine to settle.
+    setTimeout(() => speakAt(0, true), CANCEL_GAP_MS);
   }
 
   return { clunk, beep, startHiss, stopHiss, playScript, stopScript };

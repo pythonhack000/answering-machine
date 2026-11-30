@@ -38,6 +38,8 @@ export interface Deps {
   readonly log: Log;
   readonly waitUntil: (p: Promise<unknown>) => void;
   readonly origin: string; // from the request URL, used for the Origin check
+  // The raw binding for neural speech (tts.ts). Optional so tests that never speak need no fake.
+  readonly ttsAi?: { run(model: string, input: unknown): Promise<unknown> };
 }
 
 export const MIN_SALT_BYTES = 32;
@@ -93,5 +95,6 @@ export function makeDeps(env: Env, ctx: ExecutionContext, request: Request): Dep
     log: makeLog(consoleSink),
     waitUntil: (p) => ctx.waitUntil(p),
     origin: new URL(request.url).origin,
+    ttsAi: env.AI as unknown as { run(model: string, input: unknown): Promise<unknown> },
   };
 }

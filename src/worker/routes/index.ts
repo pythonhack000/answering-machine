@@ -48,6 +48,7 @@ import {
   handleListTracks,
   handlePatchTrack,
 } from './owner-tracks';
+import { handleCallTts, handleOwnerTts } from './tts';
 import type { Route } from '../router';
 
 // Byte caps for JSON bodies (design 2). The router checks them against Content-Length and
@@ -65,6 +66,7 @@ export const ROUTES: readonly Route[] = [
   { method: 'POST', pattern: `${CALL}/turn`, auth: 'call-token', body: 'audio', maxBytes: MAX_UPLOAD_BYTES, bucket: 'call_turn', handler: handleCallTurn },
   { method: 'POST', pattern: `${CALL}/event`, auth: 'call-token', body: 'json', maxBytes: JSON_BYTES, bucket: 'call_event', handler: handleCallEvent },
   { method: 'GET', pattern: `${CALL}/greeting-clip`, auth: 'none', body: 'none', maxBytes: 0, bucket: GREETING_CLIP_BUCKET, handler: handleGreetingClip },
+  { method: 'POST', pattern: `${CALL}/tts`, auth: 'call-token', body: 'json', maxBytes: JSON_BYTES, bucket: 'call_tts', handler: handleCallTts },
 
   // Owner: setup, session and credentials
   { method: 'POST', pattern: `${OWNER}/setup`, auth: 'setup', body: 'json', maxBytes: JSON_BYTES, bucket: 'setup', handler: handleSetup },
@@ -93,6 +95,7 @@ export const ROUTES: readonly Route[] = [
   { method: 'GET', pattern: `${OWNER}/live`, auth: 'session', body: 'none', maxBytes: 0, bucket: 'owner_api', handler: handleLive },
   { method: 'POST', pattern: `${OWNER}/check`, auth: 'session', body: 'json', maxBytes: CHECK_JSON_BYTES, bucket: CHECK_BUCKET, handler: handleCheck },
   { method: 'POST', pattern: `${OWNER}/check-voice`, auth: 'session', body: 'audio', maxBytes: MAX_UPLOAD_BYTES, bucket: CHECK_BUCKET, handler: handleCheck },
+  { method: 'POST', pattern: `${OWNER}/tts`, auth: 'session', body: 'json', maxBytes: JSON_BYTES, bucket: 'owner_api', handler: handleOwnerTts },
   { method: 'PUT', pattern: `${OWNER}/greeting-clip`, auth: 'session', body: 'audio', maxBytes: MAX_CLIP_BYTES, bucket: 'owner_api', handler: handlePutClip },
   { method: 'DELETE', pattern: `${OWNER}/greeting-clip`, auth: 'session', body: 'none', maxBytes: 0, bucket: 'owner_api', handler: handleDeleteClip },
 

@@ -8,6 +8,7 @@ export type BucketName =
   | 'call_start'
   | 'call_turn'
   | 'call_event'
+  | 'call_tts'
   | 'check_message'
   | 'owner_login'
   | 'owner_api'
@@ -26,6 +27,9 @@ export const LIMITS: Readonly<Record<BucketName, BucketLimit>> = {
   call_start: { limit: 10, windowMs: 3_600_000 },
   call_turn: { limit: 90, windowMs: 600_000 },
   call_event: { limit: 240, windowMs: 600_000 },
+  // One line per machine turn plus the greeting, so 40 a minute is far above a real call.
+  // It bounds Neuron spend from a looping client on cache misses.
+  call_tts: { limit: 40, windowMs: 60_000 },
   check_message: { limit: 10, windowMs: 3_600_000 },
   owner_login: { limit: 5, windowMs: 900_000 },
   owner_api: { limit: 300, windowMs: 600_000 },
