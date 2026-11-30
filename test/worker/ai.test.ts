@@ -29,7 +29,13 @@ import {
 // - `durationMs` is `transcription_info.duration` (seconds) as whole milliseconds.
 
 const WHISPER_MODEL = '@cf/openai/whisper-large-v3-turbo';
-const LLAMA_MODEL = '@cf/meta/llama-3.1-8b-instruct';
+// The 3.1 8B model failed live on 2026-11-30 with "5028: ...infire-llama-3.1-8b-instruct
+// was deprecated on 2026-05-30". The owner picked the 70B fp8-fast model: 1.5 s, classified
+// a fake bank call as SCAM, best Russian in the live check.
+// Price, about 26,668 Neurons per million input tokens and 204,805 per million output
+// tokens (USD 0.293 and 2.253 per million at USD 0.011 per 1,000 Neurons). These figures
+// must be checked against the Cloudflare dashboard before the budget numbers rely on them.
+const LLAMA_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 
 const WHISPER_TIMEOUT_MS = 20_000;
 

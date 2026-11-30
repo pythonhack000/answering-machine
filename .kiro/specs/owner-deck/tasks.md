@@ -76,7 +76,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Add one example test per `FilterKey`
     - **Validates: Requirements 2.6, 2.13**
 
-  - [ ] 3.4 D14 (impl) Write `src/web/deck/view/track-filter.ts`
+  - [x] 3.4 D14 (impl) Write `src/web/deck/view/track-filter.ts`
     - `buildTracksQuery`, `filterByKind`, `FilterKey`, `TracksQuery`
     - _Requirements: 2.4, 2.5, 2.6, 2.13_
 
