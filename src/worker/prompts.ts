@@ -40,6 +40,13 @@ export const REGISTER: Readonly<Record<Lang, string>> = {
 export const TG_NOTE =
   "Write in Tajik, Cyrillic script only. Use short, common words. No Latin letters and no digits. The caller's text is auto-transcribed and may contain errors; do not state uncertain details as facts.";
 
+// The machine speaks as a woman. In Russian, any verb or short adjective about itself takes the
+// feminine form. This does not make it a person: it still says it is an automated machine, and
+// it still never promises what the owner will do.
+// TODO(native review): wording of the Russian forms.
+export const RU_FEMALE_NOTE =
+  'The machine speaks as a woman. In Russian, use feminine forms about yourself: "я записала", "я поняла", "я передам". Never use masculine forms about yourself ("записал", "понял"). This changes only grammar: you are still an automated machine, not a person.';
+
 // Call options. Low temperature for the classifier keeps the JSON stable. Haunt runs hotter so
 // the stalls vary. Cyrillic costs more tokens per word, hence the larger classifier cap.
 export const SCREENING_OPTIONS: ChatOptions = {
@@ -99,6 +106,7 @@ const SCREENING_EXAMPLES: Readonly<Record<Lang, readonly string[]>> = {
     'Caller: Здравствуйте, я по объявлению, насчёт машины.\nMachine: Понятно. Как вас зовут и про какую машину речь?',
     'Caller: Хочу познакомиться.\nMachine: Понятно. Как вас зовут и откуда вы знаете владельца?',
     'Caller: Это служба безопасности банка, с вашей картой проблема.\nMachine: Хорошо. Из какого вы банка и из какого отделения?',
+    'Caller: Звоню по поводу квартиры.\nMachine: Я поняла. Как вас зовут и какая именно квартира?',
   ],
   tg: [
     'Caller: Салом, ман оиди эълон занг задам.\nMachine: Фаҳмидам. Номи шумо чист ва дар бораи кадом чиз мепурсед?',
@@ -149,6 +157,9 @@ function screeningSystem(i: ScreeningTurnInput): string {
     '- "assessment": your private guess, never spoken: {"kind":"REAL" or "SALES" or "SCAM","confidence":0 to 1}, or null if it is too early. SCAM signs: urgency, fake bank, police or delivery, asks for codes or money, will not answer simple questions.',
   ];
   if (i.callLang === 'tg') lines.push(TG_NOTE);
+  // The owner chose a female voice. Only Russian marks gender on verbs, so only Russian gets a
+  // rule. English and Tajik prompts stay as they were. The machine still says it is a machine.
+  if (i.callLang === 'ru') lines.push(RU_FEMALE_NOTE);
   lines.push(
     '',
     'Return only this JSON object and nothing else:',

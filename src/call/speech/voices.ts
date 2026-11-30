@@ -52,6 +52,29 @@ function isQuality(v: VoiceInfo): boolean {
   return QUALITY_MARKS.test(v.name);
 }
 
+// The owner wants the machine to speak with a female voice. Engines expose no gender field,
+// so it is read from the name. Evan is left out on purpose.
+const FEMALE_NAMES: ReadonlySet<string> = new Set([
+  'samantha', 'karen', 'moira', 'tessa', 'fiona', 'victoria', 'allison', 'ava', 'susan', 'zoe',
+  'serena', 'kate', 'nicky', 'joelle', 'milena', 'katya', 'alena', 'anna', 'irina', 'aria',
+  'jenny', 'sonia', 'libby', 'michelle', 'emma', 'svetlana', 'dariya',
+  'google us english', 'google русский', 'google uk english female',
+]);
+
+const MALE_NAMES: ReadonlySet<string> = new Set([
+  'daniel', 'alex', 'tom', 'aaron', 'arthur', 'gordon', 'rishi', 'oliver', 'yuri', 'maxim',
+  'pavel', 'dmitry', 'guy', 'ryan', 'christopher', 'eric', 'davis', 'google uk english male',
+]);
+
+// 0 female, 1 unknown, 2 male. "female" contains "male", so test it first.
+function genderRank(v: VoiceInfo): number {
+  const full = v.name.trim().toLowerCase();
+  const base = (v.name.split(' (')[0] ?? v.name).trim().toLowerCase();
+  if (full.includes('female') || FEMALE_NAMES.has(base)) return 0;
+  if (full.includes('male') || MALE_NAMES.has(base)) return 2;
+  return 1;
+}
+
 // Lower is better. null means the voice does not fit the language.
 // Local or remote service is not ranked: the network neural voices are the good ones.
 function localeRank(v: VoiceInfo, target: SpeechLang): number | null {
@@ -60,10 +83,11 @@ function localeRank(v: VoiceInfo, target: SpeechLang): number | null {
   return null;
 }
 
-// Compare in order: not novelty, quality, exact locale, default. Negative means `a` is better.
+// Compare in order: not novelty, female, quality, exact locale, default. Negative means `a` is better.
 function compareVoices(a: VoiceInfo, b: VoiceInfo, target: SpeechLang): number {
   const keys = (v: VoiceInfo): number[] => [
     isNovelty(v) ? 1 : 0,
+    genderRank(v),
     isQuality(v) ? 0 : 1,
     localeRank(v, target) ?? 2,
     v.isDefault ? 0 : 1,
