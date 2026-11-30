@@ -62,7 +62,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - _Requirements: 18.4_
 
 - [ ] 3. View_Model (pure)
-  - [ ] 3.1 D11 (test) Write `test/web/deck/view/caller-name.property.test.ts`
+  - [x] 3.1 D11 (test) Write `test/web/deck/view/caller-name.property.test.ts`
     - **Property 1: Caller name priority and provenance**
     - **Validates: Requirements 2.3, 4.4**
 
