@@ -171,7 +171,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - One small hand-written validator per response type, no runtime schema library
     - _Requirements: 15.4_
 
-  - [ ] 4.3 D35 (test) Write `test/web/deck/api/client.test.ts`
+  - [x] 4.3 D35 (test) Write `test/web/deck/api/client.test.ts`
     - Use a fake `fetch`
     - Check paths, methods and bodies of every owner route, a `Result` for 4xx, 5xx, network error and timeout (15 s, fake timers), `retryAfterSec` from `Retry-After`, and that the server `message` text is never exposed
     - Check that only `/api/owner/` same-origin paths are requested
