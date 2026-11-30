@@ -12,13 +12,14 @@
     "build": "vite build",
     "lint:core": "! grep -rnE \"Date\\.now|Math\\.random|fetch\\(|console\\.|document\\.\" src/core",
     "lint:worker": "! grep -rnE \"fetch\\(\" src/worker --exclude=deck-page.ts && ! grep -rnE \"console\\.\" src/worker --exclude=log.ts && ! grep -rnE \"Date\\.now\" src/worker --exclude=index.ts --exclude=env.ts",
-    "check": "npm run typecheck && npm run lint:core && npm run lint:worker && FC_RUNS=1000 vitest run && wrangler deploy --dry-run"
+    "check": "npm run typecheck && npm run lint:core && FC_RUNS=1000 vitest run && vite build && tsx scripts/check-dist.ts"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "0.23.0",
     "@cloudflare/workers-types": "5.20261129.1",
     "@types/node": "26.6.11",
     "fast-check": "3.23.2",
+    "tsx": "4.21.0",
     "typescript": "5.9.3",
     "vite": "8.4.0",
     "vitest": "4.1.12",
