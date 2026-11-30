@@ -158,7 +158,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Run it as an exhaustive loop over every `ErrorCode` plus `network` and `invalid_response`, not through fast-check
     - **Validates: Requirements 15.5, 15.8**
 
-  - [ ] 3.22 D32 (impl) Write `src/web/deck/view/error-map.ts`
+  - [x] 3.22 D32 (impl) Write `src/web/deck/view/error-map.ts`
     - `errorKeyFor`
     - _Requirements: 15.5, 15.8_
 
