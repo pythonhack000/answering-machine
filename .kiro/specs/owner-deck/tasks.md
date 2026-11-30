@@ -23,13 +23,13 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Keep `strict`, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` on
     - _Requirements: 18.10_
 
-  - [ ] 1.3 D03 (test) Write `test/web/deck/grep.test.ts`
+  - [x] 1.3 D03 (test) Write `test/web/deck/grep.test.ts`
     - Fail on `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval(`, `new Function`, `localStorage`, `sessionStorage` and `console.` anywhere under `src/web/deck/`
     - Fail on DOM types, `fetch`, `Date.now`, `performance.now` and `Math.random` under `src/web/deck/view/`
     - Fail on `fetch` outside `src/web/deck/api/`, and on any inline `style` attribute or `<style>` block in `deck.html`
     - _Requirements: 16.3, 18.3, 6.11_
 
-  - [ ] 1.4 D04 (impl) Write `test/web/deck/helpers/arbitraries.ts`
+  - [x] 1.4 D04 (impl) Write `test/web/deck/helpers/arbitraries.ts`
     - fast-check arbitraries for `Brief`, `TrackSummary`, `PhoneStatus` and `RuleFormValues`
     - Reuse or mirror `test/core/helpers/classifier-arbitraries.ts`, `phone-arbitraries.ts` and `fc-runs.ts`
     - Invented data only
