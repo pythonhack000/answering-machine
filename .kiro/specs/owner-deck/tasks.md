@@ -265,7 +265,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Check the five rules with help text, the snooze choices that appear only for `not_now`, the live greeting count, field errors that block the request, the Callers panel, and the "Snooze ended" display
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.7, 8.9, 8.12, 8.14_
 
-  - [ ] 8.11 D55 (impl) Write `src/web/deck/dom/rule-form-dom.ts`
+  - [x] 8.11 D55 (impl) Write `src/web/deck/dom/rule-form-dom.ts`
     - Rule form and Callers panel
     - _Requirements: 8.1, 8.2, 8.3, 8.5, 8.8, 8.9, 8.10, 8.11, 8.12, 8.14_
 
