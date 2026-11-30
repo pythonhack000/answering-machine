@@ -1,0 +1,31 @@
+/* Self-hosted faces (US-01.4, US-01.5, privacy.md section 8). Every url() is
+   same-origin: the caller's browser asks no third-party host for a font.
+   The stacks that use these names sit in base.css, machine.css and
+   controls.css, and each ends in a system face. The browser falls back per
+   glyph, so a Tajik letter a face lacks (for example ӣ or ҷ) is drawn by the
+   system face and never fetched from a remote host (design 12, C-3). */
+
+@font-face {
+  font-family: "Michroma";
+  src: url("../fonts/michroma.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* One variable file covers the weights the page uses (400 to 700). */
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../fonts/instrument-sans.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Special Elite";
+  src: url("../fonts/special-elite.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
