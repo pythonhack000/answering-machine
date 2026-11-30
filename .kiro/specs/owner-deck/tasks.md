@@ -253,7 +253,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
   - [x] 8.7 D51 (impl) Write `src/web/deck/dom/tape-index.ts`
     - _Requirements: 2.1, 2.2, 2.4, 2.7, 2.8, 2.9, 2.10, 2.11, 2.12, 3.1, 10.1, 10.3, 10.4, 10.5_
 
-  - [ ] 8.8 D52 (test) Write `test/web/deck/dom/slip-view.test.ts`
+  - [x] 8.8 D52 (test) Write `test/web/deck/dom/slip-view.test.ts`
     - Check that caller text is written as text, no anchor or `tel:` is made for text in the message, the Call_Back_Button and Copy number are shown only when the SlipView lists them, the clipboard fallback selects the number, the transcript toggle and the auto-transcribed note, the Haunt keys and counter, `aria-live`, and the stamp text
     - _Requirements: 4.7, 4.8, 4.9, 4.10, 4.13, 5.2, 5.3, 5.4, 5.5, 5.12, 9.6, 9.7, 9.8, 9.9_
 
