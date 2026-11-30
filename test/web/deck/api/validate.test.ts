@@ -200,7 +200,7 @@ const CASES: readonly Case[] = [
 // Every validator
 // ---------------------------------------------------------------------------
 
-describe.each(CASES)('$name', ({ validate, valid, nullable }) => {
+describe.each(CASES)('$name', ({ name, validate, valid, nullable }) => {
   const nullableKeys = new Set(nullable ?? []);
 
   it('accepts a valid body and returns it unchanged', () => {
@@ -244,6 +244,9 @@ describe.each(CASES)('$name', ({ validate, valid, nullable }) => {
       for (const junk of JUNK) {
         if (tag(junk) === tag(original)) continue;
         if (nullableKeys.has(key) && junk === null) continue;
+        // CallerRecord.hauntEnabled is `boolean | null` (null follows the settings), and
+        // the fixture holds null, so a boolean is a valid value there, not junk.
+        if (name === 'validateCallerRecord' && key === 'hauntEnabled' && typeof junk === 'boolean') continue;
         const body = { ...wire(valid), [key]: junk };
         expect(validate(body).ok, `${key} = ${JSON.stringify(junk)}`).toBe(false);
       }

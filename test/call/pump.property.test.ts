@@ -56,7 +56,9 @@ function expectedEvents(actions: readonly WireAction[]): string[] {
   const out: string[] = [];
   for (const a of actions) {
     if (a.tag === 'speak') {
-      const text = tryRenderSay(a.say, a.say.kind === 'unknown' ? 'en' : a.say.lang, 'default');
+      // An `unknown` say is never rendered, so it adds no event. `tryRenderSay` takes a `SpeakSpec`.
+      if (a.say.kind === 'unknown') continue;
+      const text = tryRenderSay(a.say, a.say.lang, 'default');
       if (text !== null) out.push(`line:${text}`);
     } else if (a.tag === 'readback') {
       out.push(`line:${t(a.lang, 'readback').split('{digits}').join(a.spoken)}`);

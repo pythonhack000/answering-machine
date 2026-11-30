@@ -5,7 +5,7 @@
 // `doNotCallBack` are ignored on purpose, so a wrong flag cannot put a button on a scam.
 
 import type { Brief, Lang, PhoneStatus, Tick } from '../../../core';
-import type { I18nKey } from '../../../shared/i18n';
+import type { I18nKey } from '../../../shared/i18n/index';
 import { pickCallerName } from './caller-name';
 import { dangerStateOf, type DangerState } from './danger-state';
 import { looksLikeUrlOrPhone } from './text-safety';

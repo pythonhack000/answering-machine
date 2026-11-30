@@ -3,7 +3,7 @@
 // Pure: the shell passes in the elapsed time from its monotonic clock. Nothing here reads
 // a clock, so the counter can never show a value taken from the owner's wall clock.
 
-import type { I18nKey } from '../../../shared/i18n';
+import type { I18nKey } from '../../../shared/i18n/index';
 
 type Vars = Readonly<Record<string, string | number>>;
 type Lookup = (key: I18nKey, vars?: Vars) => string;

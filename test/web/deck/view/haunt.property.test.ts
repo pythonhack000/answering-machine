@@ -11,7 +11,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { I18nKey } from '../../../../src/shared/i18n';
+import type { I18nKey } from '../../../../src/shared/i18n/index';
 import {
   displayedHauntMs,
   formatHauntText,

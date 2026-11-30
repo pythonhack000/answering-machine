@@ -27,7 +27,7 @@ export default defineConfig({
       input: {
         index: fileURLToPath(new URL('./index.html', import.meta.url)),
         privacy: fileURLToPath(new URL('./privacy.html', import.meta.url)),
-        deck: fileURLToPath(new URL('./src/web/deck/deck.html', import.meta.url)),
+        deck: fileURLToPath(new URL('./deck.html', import.meta.url)),
       },
     },
     // No data: URIs, because the CSP treats img-src and font-src differently for them.

@@ -72,7 +72,7 @@ interface Rig {
 interface FakeResponse {
   readonly status: number;
   readonly contentType?: string | null;
-  readonly body?: Uint8Array;
+  readonly body?: Uint8Array<ArrayBuffer>;
   readonly blobRejects?: boolean;
 }
 
@@ -85,7 +85,7 @@ interface RigOptions {
   readonly playRejects?: boolean;
 }
 
-function bytes(n: number): Uint8Array {
+function bytes(n: number): Uint8Array<ArrayBuffer> {
   return new Uint8Array(n).fill(1);
 }
 

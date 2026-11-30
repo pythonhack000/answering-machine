@@ -121,7 +121,11 @@ export function createTapeIndex(deps: TapeIndexDeps): TapeIndex {
     const callerLine = named.heard ? `${named.from} (${t(lang, 'deck_heard_name')})` : named.from;
     button.append(span('caller', callerLine));
 
-    if (brief !== null) button.append(span('summary', brief.summary));
+    // `summary` is null for an unclassified brief (`Brief.summary: string | null`), so the
+    // row simply has no summary line then. No placeholder text is invented.
+    if (brief !== null && brief.summary !== null) {
+      button.append(span('summary', brief.summary));
+    }
     button.append(span('time', formatTime(track.createdAt)));
 
     if (track.repeatCount > 1) {

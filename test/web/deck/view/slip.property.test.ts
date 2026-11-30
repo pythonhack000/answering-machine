@@ -16,7 +16,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { Brief, E164, Lang, PhoneStatus } from '../../../../src/core';
-import type { I18nKey } from '../../../../src/shared/i18n';
+import type { I18nKey } from '../../../../src/shared/i18n/index';
 import { buildSlipView, telHref } from '../../../../src/web/deck/view/slip';
 import {
   RUNS,

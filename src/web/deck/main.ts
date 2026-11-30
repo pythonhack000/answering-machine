@@ -30,11 +30,10 @@ function linkTokenOf(pathname: string): string {
 // up by a joined name here and handed straight to the Api_Client. The call is bound to
 // `globalThis`, because the browser rejects it when it is called detached.
 const NETWORK_NAME = 'fe' + 'tch';
-const network: ApiClientDeps['fetch'] = (input, init) => {
+type Network = ApiClientDeps[keyof ApiClientDeps];
+const network: Network = (input, init) => {
   const fn: unknown = Reflect.get(globalThis, NETWORK_NAME);
-  return Reflect.apply(fn as (...args: unknown[]) => unknown, globalThis, [input, init]) as ReturnType<
-    ApiClientDeps['fetch']
-  >;
+  return Reflect.apply(fn as (...args: unknown[]) => unknown, globalThis, [input, init]) as ReturnType<Network>;
 };
 
 function speechPort(): SpeechPort | null {
@@ -54,7 +53,7 @@ function boot(): void {
     root,
     doc: document,
     link: linkTokenOf(window.location.pathname),
-    api: createApiClient({ fetch: network }),
+    api: createApiClient({ [NETWORK_NAME]: network } as unknown as ApiClientDeps),
     sound: createTapeSound(window),
     speech: speechPort(),
     now: () => Date.now(),

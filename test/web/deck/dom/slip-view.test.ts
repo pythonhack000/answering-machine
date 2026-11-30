@@ -42,13 +42,23 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderSay } from '../../../../src/shared/i18n/index';
 import { t } from '../../../../src/shared/i18n/index';
 import type { I18nKey } from '../../../../src/shared/i18n/index';
-import type { Brief, LiveInfo } from '../../../../src/web/deck/api/types';
+import { asE164 } from '../../../../src/core/phone/e164';
+import type { Brief, LiveInfo, PhoneStatus } from '../../../../src/web/deck/api/types';
 import type { TranscriptLine } from '../../../../src/shared/api';
 import { createSlipView } from '../../../../src/web/deck/dom/slip-view';
 import { buildSlipView } from '../../../../src/web/deck/view/slip';
 import type { SlipView } from '../../../../src/web/deck/view/slip';
 
 const NUMBER = '+992900000000';
+
+// `PhoneStatus.e164` is the branded `E164`, so the test number goes through the core
+// validator like production data. `asE164` returns null for a bad string. If the fixture
+// ever stops being valid, fail loudly here instead of casting.
+const CONFIRMED_NUMBER = asE164(NUMBER);
+if (CONFIRMED_NUMBER === null) {
+  throw new Error(`test fixture ${NUMBER} is not a valid E.164 number`);
+}
+const CONFIRMED: PhoneStatus = { status: 'confirmed', e164: CONFIRMED_NUMBER };
 
 function lookup(key: I18nKey, vars?: Readonly<Record<string, string | number>>): string {
   let out = t('en', key);
@@ -66,7 +76,7 @@ function brief(over: Partial<Brief> = {}): Brief {
     reasonKey: null,
     summary: 'Saw the listing and asked about the mileage.',
     callerName: 'Aziz',
-    phone: { status: 'confirmed', e164: NUMBER },
+    phone: CONFIRMED,
     callerLang: 'en',
     ownerLang: 'en',
     ticks: ['please_call'],

@@ -28,12 +28,24 @@ const arbPointerId = fc.integer({ min: 0, max: 5 });
 const arbKeyName = fc.constantFrom(' ', 'Enter', 'a', 'Escape', 'Tab');
 const arbHoldKey = fc.constantFrom(' ', 'Enter');
 
+type StreamKind =
+  | 'pointerdown'
+  | 'pointerup'
+  | 'pointercancel'
+  | 'keydown'
+  | 'keydown_repeat'
+  | 'keyup'
+  | 'click'
+  | 'timeout'
+  | 'abort';
+
 // Arbitrary event streams with a non-decreasing clock, so heldMs is never negative.
 const arbEventStream: fc.Arbitrary<HoldEvent[]> = fc
   .array(
     fc.record({
       delta: fc.integer({ min: 0, max: 3000 }),
-      kind: fc.constantFrom(
+      // Typed explicitly: without it the kind widens to string and the switch below is not exhaustive.
+      kind: fc.constantFrom<StreamKind[]>(
         'pointerdown',
         'pointerup',
         'pointercancel',

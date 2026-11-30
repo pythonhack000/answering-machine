@@ -37,7 +37,8 @@
 // Fake `api` and `sound`, jsdom for the DOM. No call reaches a real Worker. All data is invented.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Result } from '../../../../src/core';
+import type { E164, Result } from '../../../../src/core';
+import { asE164 } from '../../../../src/core/phone/e164';
 import { t } from '../../../../src/shared/i18n/index';
 import type {
   ListTracksResponse,
@@ -65,6 +66,14 @@ const SETTINGS: Settings = {
 
 const MACHINE_TEXT = 'Which car is it?';
 
+// E164 is a branded type, so test data goes through the real validator. A null here would
+// mean the invented number is invalid, which is a bug in the test, so fail loudly.
+function testNumber(): E164 {
+  const number = asE164('+992900000000');
+  if (number === null) throw new Error('test number is not valid E.164');
+  return number;
+}
+
 function brief(name: string, over: Partial<WireBrief> = {}): WireBrief {
   return {
     kind: 'REAL',
@@ -73,7 +82,7 @@ function brief(name: string, over: Partial<WireBrief> = {}): WireBrief {
     reasonKey: null,
     summary: `Summary for ${name}.`,
     callerName: name,
-    phone: { status: 'confirmed', e164: '+992900000000' },
+    phone: { status: 'confirmed', e164: testNumber() },
     callerLang: 'en',
     ownerLang: 'en',
     ticks: [],
