@@ -128,9 +128,9 @@ export const RU: Table = {
   deck_filter_label: 'Фильтр ленты', // TODO(native review)
   deck_filter_all: 'Все', // TODO(native review)
   deck_filter_real: 'Живые', // TODO(native review)
-  deck_filter_sales: 'Продажи', // TODO(native review)
-  deck_filter_scam: 'Мошенники', // TODO(native review)
-  deck_filter_unsorted: 'Не разобраны', // TODO(native review)
+  deck_filter_sales: 'Реклама', // TODO(native review)
+  deck_filter_scam: 'Скам', // TODO(native review)
+  deck_filter_unsorted: 'Без метки', // TODO(native review)
   deck_kind_real: 'Живой', // TODO(native review)
   deck_kind_sales: 'Реклама', // TODO(native review)
   deck_kind_scam: 'Скам', // TODO(native review)
@@ -138,7 +138,7 @@ export const RU: Table = {
   deck_tape_empty: 'Для этого фильтра на ленте ничего нет.', // TODO(native review)
   deck_tape_loading: 'Перематываю', // TODO(native review)
   deck_tape_more: 'Ещё плёнка', // TODO(native review)
-  deck_marker_live: 'Идёт звонок', // TODO(native review)
+  deck_marker_live: 'На линии', // TODO(native review)
   deck_marker_sorting: 'Разбираю', // TODO(native review)
   deck_marker_unread: 'Не прочитано', // TODO(native review)
   deck_marker_haunted: 'Заморочен', // TODO(native review)
@@ -192,9 +192,9 @@ export const RU: Table = {
   deck_name_and_rule: 'Имя и правило', // TODO(native review)
 
   // Playback and sound (R12, R13).
-  deck_play: 'Воспроизвести сообщение', // TODO(native review)
+  deck_play: 'Слушать', // TODO(native review)
   deck_playing: 'Воспроизводится', // TODO(native review)
-  deck_skip: 'Пропустить', // TODO(native review)
+  deck_skip: 'Дальше', // TODO(native review)
   deck_sound: 'Звук', // TODO(native review)
   deck_no_voice: 'Голос недоступен. Реплики показаны текстом.', // TODO(native review)
 

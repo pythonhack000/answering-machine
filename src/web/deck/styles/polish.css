@@ -176,3 +176,26 @@
 .slip button.slip__close { position: absolute; top: 12px; right: 14px; left: auto; }
 .slip:has(.stamp) { padding-bottom: 96px; }
 .slip .stamp { position: absolute; top: auto; left: auto; right: 18px; bottom: 22px; margin: 0; }
+
+/* ---------- Breathing room: wider machine, real gaps between keys, rows and filters ---------- */
+.desk { grid-template-columns: minmax(0, 520px) minmax(0, 400px); }
+.desk:has(> .slip > .ghosts:only-child) { grid-template-columns: minmax(0, 520px); }
+.desk > .note[data-role] { max-width: 520px; }
+.machine .keys:not(:has([data-action="name_rule"])) { gap: 14px; margin-top: 18px; }
+.machine .keys:not(:has([data-action="name_rule"])) .key { padding: 0 14px; white-space: nowrap; }
+.keys:has([data-action="name_rule"]) { margin-top: 14px; gap: 22px; justify-content: center; }
+.filters {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 10px;
+  padding: 18px 12px 10px;
+  overflow-x: auto;
+}
+.filters .key { flex: 0 0 auto; white-space: nowrap; padding: 7px 14px; }
+.track { gap: 16px; padding-top: 10px; padding-bottom: 10px; }
+.track__who > .track__who { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.track__who > .track__who > .track__line { white-space: normal; }
+.filters .key, .filters .key[aria-pressed="true"] { transform: none; margin: 0; top: 0; align-self: center; }
+.track { grid-template-columns: 124px minmax(0, 1fr) auto; }
+.track > .dymo { max-width: 124px; overflow: hidden; text-overflow: ellipsis; }
