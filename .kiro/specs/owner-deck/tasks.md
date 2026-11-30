@@ -220,7 +220,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Ghost stack offsets
     - _Requirements: 6.2, 6.3, 6.4, 6.5, 6.7, 6.8, 10.1, 10.2_
 
-  - [ ] 7.6 D44 (impl) Write `src/web/deck/styles/motion.css`
+  - [x] 7.6 D44 (impl) Write `src/web/deck/styles/motion.css`
     - `@media (prefers-reduced-motion: reduce)` that stops all animation and transitions and shows the Static_Equivalents for scam and sales
     - _Requirements: 7.1, 7.2, 7.3, 7.5, 7.6, 7.7, 10.7_
 

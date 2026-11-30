@@ -1,0 +1,128 @@
+/* Reduced motion (Requirement 7). Loaded last, after states.css, so it wins over every
+   animation and transition in the earlier files.
+
+   It is plain CSS in a media query, so it works before any script runs (7.6) and follows
+   a change of the system setting without a reload (7.4). The meaning of each effect stays
+   and only the motion goes: a torn label, a red frame, a steady LED, a stamp (7.2, 7.7).
+   Shape, text and colour carry the danger, never motion alone. */
+
+@media (prefers-reduced-motion: reduce) {
+  /* ---------- Stop everything that moves (7.1, 7.5, 10.7) ---------- */
+
+  /* Reels, LED blink and flicker, chewed-tape writhing, and every transition on the body,
+     the room glow, the machine, the slip, the stamp, the ghosts and the keys. The Haunt
+     counter has no animation of its own, so its digits change in place (7.5). */
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* ---------- SCAM: Static_Equivalents, all present at once (7.2) ---------- */
+
+  /* The room is dark and red at once. --danger is registered as a number, and with the
+     transition off it jumps to 1, which also gives the full LED glow and the red frame. */
+  body[data-state="scam"] {
+    --danger: 1;
+    background-color: var(--felt-dark);
+  }
+
+  /* Torn cassette label, crooked, as in states.css. Restated so it is a fixed state. */
+  body[data-state="scam"] .cassette__label {
+    clip-path: polygon(0 0, 62% 0, 66% 38%, 60% 70%, 64% 100%, 0 100%);
+    transform: rotate(-2deg) translateY(2px);
+  }
+
+  /* Red glow on the machine. */
+  body[data-state="scam"] .machine {
+    box-shadow:
+      inset 0 2px 0 rgb(255 255 255 / 0.4),
+      inset 0 -3px 0 rgb(0 0 0 / 0.18),
+      0 0 0 3px var(--led),
+      0 0 120px -10px rgb(255 59 47 / 0.35),
+      0 30px 60px -20px rgb(0 0 0 / 0.75);
+  }
+
+  /* Steady red LED at full glow: no blink, no flicker. */
+  body[data-state="scam"] .led {
+    opacity: 1;
+    box-shadow:
+      0 0 8px var(--led),
+      0 0 158px rgb(255 59 47 / 0.9);
+  }
+
+  /* Chewed tape in one fixed pose, shown. This is the first pose of the writhe. */
+  body[data-state="scam"] .chew {
+    opacity: 1;
+  }
+
+  body[data-state="scam"] .chew path {
+    d: path("M0 10 C 40 60, 80 -10, 120 40 S 200 80, 240 20 S 300 70, 330 30");
+  }
+
+  /* Burnt edges and the tilt on the slip. The 900 px rule in slip.css still sets the tilt
+     back to 0 on narrow screens, because it is more specific than this one. */
+  body[data-state="scam"] .slip {
+    transform: rotate(-2.5deg);
+    background: linear-gradient(180deg, #efc3b7, #e3a99b);
+    box-shadow:
+      inset 0 0 0 2px rgb(40 12 6 / 0.55),
+      inset 0 0 26px 8px rgb(70 22 10 / 0.65),
+      inset 0 0 70px 10px rgb(120 40 20 / 0.25),
+      0 0 60px rgb(255 59 47 / 0.35),
+      0 24px 40px -18px rgb(0 0 0 / 0.8);
+  }
+
+  /* The stamp "Do not call back", at rest and fully drawn (no overshoot). */
+  body[data-state="scam"] .stamp {
+    opacity: 0.9;
+    transform: rotate(-14deg) scale(1);
+  }
+
+  /* Ghost copies behind the slip: the same fixed offsets as states.css, no blur change over
+     time. The ghost stack in the tape index keeps its fixed offsets too (10.7). */
+  body[data-state="scam"] .ghosts:is([data-count="1"], [data-count="2"], [data-count="3"], [data-count="4"], [data-count="5"])::before {
+    opacity: 0.16;
+    filter: blur(3px);
+    transform: translate(-16px, -12px) rotate(-5deg);
+  }
+
+  body[data-state="scam"] .ghosts:is([data-count="2"], [data-count="3"], [data-count="4"], [data-count="5"])::after {
+    opacity: 0.08;
+    filter: blur(6px);
+    transform: translate(-30px, -24px) rotate(-9deg);
+  }
+
+  /* ---------- SALES: dull label and desaturated reels at rest (7.3) ---------- */
+
+  body[data-state="sales"] .cassette__label {
+    background: #cfcabd;
+    filter: saturate(0.4) brightness(0.9);
+    transform: none;
+  }
+
+  body[data-state="sales"] .reel,
+  body[data-state="sales"] .reel + .reel {
+    filter: saturate(0.4) brightness(0.85);
+    transform: none;
+  }
+
+  /* ---------- Narrow screens keep their own stamp angle ---------- */
+
+  @media (max-width: 520px) {
+    body[data-state="scam"] .stamp {
+      transform: rotate(-10deg) scale(1);
+    }
+  }
+
+  /* ---------- Reason_Line: still sharp and fully opaque (Requirements 6.5, 6.6) ---------- */
+
+  body[data-state] .reason {
+    animation: none;
+    transition: none;
+    filter: none;
+    opacity: 1;
+  }
+}
