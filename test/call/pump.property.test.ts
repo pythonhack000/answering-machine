@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { applyResponse, pump } from '../../src/call/model/pump';
 import type { Cmd, Model } from '../../src/call/model/types';
 import type { DecodedResponse, WireAction, WireSay } from '../../src/call/protocol/wire';
-import { t, tryRenderSay } from '../../src/shared/i18n';
+import { t, tryRenderSay } from '../../src/shared/i18n/index';
 import { RUNS } from '../core/helpers/fc-runs';
 import { arbAction, arbLang, arbReadback, arbResponse, arbStyle } from './helpers/arbitraries';
 import { liveModel, liveOf } from './helpers/model-fixtures';

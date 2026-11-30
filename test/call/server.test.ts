@@ -12,7 +12,7 @@ import { applyResponse } from '../../src/call/model/pump';
 import { handleServer } from '../../src/call/model/server';
 import type { CallerEvent, Cmd, InFlight, Input, Live, Model, ShownLine } from '../../src/call/model/types';
 import type { DecodedResponse, WireAction } from '../../src/call/protocol/wire';
-import { t } from '../../src/shared/i18n';
+import { t } from '../../src/shared/i18n/index';
 import {
   cmdTags,
   endedResp,

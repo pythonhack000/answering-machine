@@ -18,8 +18,8 @@
 //   #btn-call-again, #btn-call-end
 
 import type { Lang } from '../../core';
-import { t } from '../../shared/i18n';
-import type { I18nKey } from '../../shared/i18n';
+import { t } from '../../shared/i18n/index';
+import type { I18nKey } from '../../shared/i18n/index';
 import type { DomPort } from '../io/ports';
 import type { ViewModel } from '../model/view-model';
 import { createAnnouncer } from './announce';

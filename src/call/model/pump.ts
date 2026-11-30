@@ -8,7 +8,7 @@
 import { renderReadbackSentence } from '../../core';
 import type { SpeakSpec } from '../../core';
 import { PAGES } from '../../shared/pages';
-import { t, tryRenderSay } from '../../shared/i18n';
+import { t, tryRenderSay } from '../../shared/i18n/index';
 import type { DecodedResponse, WireAction } from '../protocol/wire';
 import { finishCall } from './end';
 import type { CallerEvent, Cmd, Live, Model, RequestKind, ShownLine } from './types';

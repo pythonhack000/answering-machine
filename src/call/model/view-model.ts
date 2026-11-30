@@ -6,8 +6,8 @@
 // the same as a normal one (US-18.3), and a property test (PW-16) checks it.
 
 import type { Lang } from '../../core';
-import { t } from '../../shared/i18n';
-import type { I18nKey } from '../../shared/i18n';
+import { t } from '../../shared/i18n/index';
+import type { I18nKey } from '../../shared/i18n/index';
 import { PAGES } from '../../shared/pages';
 import { canSubmit, displayValue } from '../input/keypad';
 import { derivePhase } from './derive';

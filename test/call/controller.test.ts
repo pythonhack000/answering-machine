@@ -19,7 +19,7 @@ import type { Ports, ClockPort, EventArgs, TurnArgs } from '../../src/call/io/po
 import type { DecodedResponse } from '../../src/call/protocol/wire';
 import { lineTimings } from '../../src/call/speech/line';
 import { createController } from '../../src/call/ui/controller';
-import { t } from '../../src/shared/i18n';
+import { t } from '../../src/shared/i18n/index';
 import {
   createFakeClock,
   createFakePorts,

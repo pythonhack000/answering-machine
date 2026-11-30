@@ -36,16 +36,16 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - _Requirements: 18.5_
 
 - [ ] 2. Shared types and i18n
-  - [ ] 2.1 D05 (test) Write `test/web/deck/i18n-keys.test.ts`
+  - [x] 2.1 D05 (test) Write `test/web/deck/i18n-keys.test.ts`
     - Every `deck_*` key and every key from `errorKeyFor` exists in the en, ru and tg tables
     - _Requirements: 14.9, 15.8_
 
-  - [ ] 2.2 D06 (impl) Add the deck keys to `src/shared/i18n/keys.ts`
+  - [x] 2.2 D06 (impl) Add the deck keys to `src/shared/i18n/keys.ts`
     - Add `deck_*` keys for the PIN gate, filters, Slip fields, ticks, stamp, rule form, settings, check panel, error lines, playback lines and `deck_haunt_counter` with the `{time}` placeholder
     - If `src/shared/i18n/` does not exist yet, create the minimal table shape the call-page design describes
     - _Requirements: 14.9, 18.2_
 
-  - [ ] 2.3 D07 (impl) Add English strings in `src/shared/i18n/en.ts`
+  - [x] 2.3 D07 (impl) Add English strings in `src/shared/i18n/en.ts`
     - _Requirements: 14.9_
 
   - [ ] 2.4 D08 (impl) Add Russian strings in `src/shared/i18n/ru.ts`

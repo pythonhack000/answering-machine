@@ -20,7 +20,7 @@ import { toViewModel } from '../../src/call/model/view-model';
 import type { ViewModel } from '../../src/call/model/view-model';
 import { decide } from '../../src/call/protocol/net-plan';
 import type { WireAction } from '../../src/call/protocol/wire';
-import { I18N } from '../../src/shared/i18n';
+import { I18N } from '../../src/shared/i18n/index';
 import { RUNS } from '../core/helpers/fc-runs';
 import { arbAttempts, arbInputSequence, arbLang, arbRaw, arbRequestKind } from './helpers/arbitraries';
 import { checkTrace } from './helpers/invariants';

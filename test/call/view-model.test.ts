@@ -5,8 +5,8 @@
 
 import { describe, expect, it } from 'vitest';
 import type { Lang } from '../../src/core';
-import type { I18nKey } from '../../src/shared/i18n';
-import { t } from '../../src/shared/i18n';
+import type { I18nKey } from '../../src/shared/i18n/index';
+import { t } from '../../src/shared/i18n/index';
 import { PAGES } from '../../src/shared/pages';
 import type { PageId } from '../../src/shared/pages';
 import type { EndScreen, Live, Model, ShownLine, Stage } from '../../src/call/model/types';

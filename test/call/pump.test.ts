@@ -10,7 +10,7 @@ import { renderReadbackSentence } from '../../src/core';
 import { applyResponse, pump } from '../../src/call/model/pump';
 import type { CallerEvent, Cmd, InFlight, Live, Model } from '../../src/call/model/types';
 import type { DecodedResponse, WireAction } from '../../src/call/protocol/wire';
-import { t } from '../../src/shared/i18n';
+import { t } from '../../src/shared/i18n/index';
 import {
   cmdTags,
   endedResp,
