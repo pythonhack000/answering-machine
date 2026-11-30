@@ -51,7 +51,7 @@
 /* ---------- Tape index: one line per message, like the reference ---------- */
 .track {
   display: grid;
-  grid-template-columns: 88px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(88px, max-content) minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   min-height: 52px;
