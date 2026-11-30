@@ -250,7 +250,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Check the filter keys with `aria-pressed`, Live, Sorting, unread and haunted markers with text, the empty state, the "More tape" key, Dymo label text, `aria-busy` while loading, ghost stack and "Call {n}" text, repeat-count line, and one `<button>` per track
     - _Requirements: 2.1, 2.2, 2.4, 2.7, 2.8, 2.9, 2.10, 2.11, 2.12, 8.13, 9.15, 10.1, 10.4, 10.5, 15.6, 17.8_
 
-  - [ ] 8.7 D51 (impl) Write `src/web/deck/dom/tape-index.ts`
+  - [x] 8.7 D51 (impl) Write `src/web/deck/dom/tape-index.ts`
     - _Requirements: 2.1, 2.2, 2.4, 2.7, 2.8, 2.9, 2.10, 2.11, 2.12, 3.1, 10.1, 10.3, 10.4, 10.5_
 
   - [ ] 8.8 D52 (test) Write `test/web/deck/dom/slip-view.test.ts`
