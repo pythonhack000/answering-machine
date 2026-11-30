@@ -66,7 +66,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - **Property 1: Caller name priority and provenance**
     - **Validates: Requirements 2.3, 4.4**
 
-  - [ ] 3.2 D12 (impl) Write `src/web/deck/view/caller-name.ts`
+  - [x] 3.2 D12 (impl) Write `src/web/deck/view/caller-name.ts`
     - `pickCallerName(ownerName, briefCallerName, unknownText)`
     - _Requirements: 2.3, 4.4_
 
