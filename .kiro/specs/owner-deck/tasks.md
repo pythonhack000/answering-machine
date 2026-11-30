@@ -281,7 +281,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Check that the Check key is disabled when empty, over the limit or pending, the text is kept on 429, 503 and 400, the text is cleared on success, and the pasted text is rendered as text
     - _Requirements: 11.1, 11.2, 11.3, 11.6, 11.7, 11.8, 11.9, 11.11_
 
-  - [ ] 8.15 D59 (impl) Write `src/web/deck/dom/check-message-dom.ts`
+  - [x] 8.15 D59 (impl) Write `src/web/deck/dom/check-message-dom.ts`
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.6, 11.7, 11.8, 11.9_
 
   - [ ] 8.16 D60 (test) Write `test/web/deck/dom/live-poller.test.ts`
