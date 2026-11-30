@@ -177,7 +177,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Check that only `/api/owner/` same-origin paths are requested
     - _Requirements: 1.3, 1.9, 15.1, 15.2, 15.4, 15.5, 16.2_
 
-  - [ ] 4.4 D36 (impl) Write `src/web/deck/api/client.ts`
+  - [x] 4.4 D36 (impl) Write `src/web/deck/api/client.ts`
     - `ApiClient` with one function per owner route, using `validate.ts`
     - Never throws, and returns `Result<T, ApiError>`
     - _Requirements: 1.3, 1.9, 15.1, 15.2, 15.4, 15.5, 16.2_
