@@ -20,6 +20,13 @@ import {
 const FC_RUNS = Number(process.env.FC_RUNS ?? 300);
 const define = { __FC_RUNS__: FC_RUNS };
 
+// Deck tests that touch the DOM or Web Audio stubs (owner-deck design, Testing
+// Strategy). The rest of test/web/deck runs in plain Node with the core project.
+const DECK_DOM_GLOBS = [
+  'test/web/deck/dom/**/*.test.ts',
+  'test/web/deck/sound/**/*.test.ts',
+];
+
 const WORKER_TEST_DIR = 'test/worker';
 const TAG = /^\/\/\s*@project\s+(core|worker)\s*$/;
 
@@ -79,7 +86,21 @@ export default defineConfig(async () => {
           test: {
             name: 'core',
             environment: 'node',
-            include: ['test/core/**/*.test.ts', ...coreFiles],
+            include: [
+              'test/core/**/*.test.ts',
+              ...coreFiles,
+              'test/web/deck/**/*.test.ts',
+            ],
+            // dom and sound tests need a DOM, so the deck-dom project runs them.
+            exclude: DECK_DOM_GLOBS,
+          },
+        },
+        {
+          define,
+          test: {
+            name: 'deck-dom',
+            environment: 'jsdom',
+            include: DECK_DOM_GLOBS,
           },
         },
         {

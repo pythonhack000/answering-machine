@@ -13,7 +13,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
 ## Tasks
 
 - [ ] 1. Project setup
-  - [ ] 1.1 D01 (impl) Add the deck test files to the Vitest config in `vitest.config.ts`
+  - [x] 1.1 D01 (impl) Add the deck test files to the Vitest config in `vitest.config.ts`
     - Include `test/web/deck/**/*.test.ts` in the core-style Node project
     - Use the `jsdom` environment for `test/web/deck/dom/**` and `test/web/deck/sound/**`
     - _Requirements: 18.5, 18.6_
