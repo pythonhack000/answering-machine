@@ -132,7 +132,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - **Property 11: Haunt counter is capped, monotonic under elapsed time, and round-trips through its formatter**
     - **Validates: Requirements 9.11, 9.12, 9.18, 9.19, 9.20**
 
-  - [ ] 3.16 D26 (impl) Write `src/web/deck/view/haunt.ts`
+  - [x] 3.16 D26 (impl) Write `src/web/deck/view/haunt.ts`
     - `displayedHauntMs` (cap 600 000), `formatHauntText`, `parseFormattedSeconds`
     - _Requirements: 9.11, 9.12, 9.18, 9.19, 9.20_
 
