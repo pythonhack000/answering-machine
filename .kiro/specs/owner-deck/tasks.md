@@ -183,7 +183,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - _Requirements: 1.3, 1.9, 15.1, 15.2, 15.4, 15.5, 16.2_
 
 - [ ] 5. Tape_Sound
-  - [ ] 5.1 D37 (test) Write `test/web/deck/sound/tape-sound.test.ts`
+  - [x] 5.1 D37 (test) Write `test/web/deck/sound/tape-sound.test.ts`
     - Use a fake `AudioContext`
     - No context is created before the first gesture, every function is a no-op when `AudioContext` is `undefined`, and `startHiss(true)` starts the possessed drone
     - _Requirements: 13.2, 13.7, 13.8_
