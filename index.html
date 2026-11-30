@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Answering machine</title>
+    <!--
+      Static entry of the call page (design 3, 11.3, 12). No inline code: the script and the styles
+      are separate files. Every screen and every control already exists here and is toggled with
+      `hidden` by src/call/ui/dom.ts, which writes only textContent and attributes. The English text
+      below is what shows before the script runs. The script replaces it from the i18n table.
+      The ids are the ones dom.ts and events.ts look up. Do not rename one without the other.
+    -->
+    <link rel="stylesheet" href="/src/call/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/call/styles/fonts.css" />
+    <link rel="stylesheet" href="/src/call/styles/base.css" />
+    <link rel="stylesheet" href="/src/call/styles/machine.css" />
+    <link rel="stylesheet" href="/src/call/styles/controls.css" />
+    <link rel="stylesheet" href="/src/call/styles/motion.css" />
+    <script type="module" src="/src/call/main.ts"></script>
+  </head>
+  <body>
+    <main class="stage">
+      <div class="phone" id="phone" data-reels="off" data-led="off" data-phase="intro">
+        <!-- Decorative cassette header. The tape label comes from the page config. -->
+        <div class="machine">
+          <div class="cassette" aria-hidden="true">
+            <span class="cassette__label" id="tape">Answering machine</span>
+            <span class="reel"></span>
+            <span class="reel"></span>
+          </div>
+          <span class="led" aria-hidden="true"></span>
+        </div>
+
+        <!-- What the machine shows. One block is visible at a time. -->
+        <div class="screen" id="screen" tabindex="-1">
+          <div id="screen-intro">
+            <h1 class="say" id="intro-title">You're calling an answering machine.</h1>
+            <p class="sub" id="intro-sub">It will ask who is calling and why, then pass your message on.</p>
+            <p class="notice" id="intro-problem" role="presentation" hidden></p>
+          </div>
+
+          <div id="screen-line" hidden>
+            <p class="say" id="line" aria-hidden="true"></p>
+            <p class="sub" id="line-clip" hidden></p>
+          </div>
+
+          <div id="screen-readback" hidden>
+            <p class="say" id="rb-sentence"></p>
+            <p class="number" id="rb-number"></p>
+            <p class="digit-read" id="rb-spoken"></p>
+          </div>
+
+          <div id="screen-keypad" hidden>
+            <p class="number" id="kp-display">+</p>
+            <p class="invalid" id="kp-invalid" hidden></p>
+          </div>
+
+          <div class="end" id="screen-end" hidden>
+            <p class="say" id="end-text"></p>
+            <p class="sub" id="end-sub" hidden></p>
+            <p class="end__number" id="end-number" hidden></p>
+          </div>
+        </div>
+
+        <!-- The two notices come before the microphone opens (US-02). -->
+        <div id="notices">
+          <p class="notice" id="notice-machine">You are talking to an automated answering machine.</p>
+          <p class="notice" id="notice-recording">
+            What you say is kept as text for the owner. No audio is stored.
+            <span id="notice-number">If you leave a callback number, the owner may keep it.</span>
+          </p>
+        </div>
+
+        <p class="no-voice" id="no-voice" hidden></p>
+
+        <!-- Second polite live region: status and errors. The first is #announce-line below. -->
+        <p class="status" id="status" aria-live="polite"></p>
+
+        <div class="controls" id="controls">
+          <div id="controls-intro">
+            <div class="langs" id="chips">
+              <button class="chip" type="button" data-lang="en" aria-pressed="true" aria-label="English">EN</button>
+              <button class="chip" type="button" data-lang="ru" aria-pressed="false" aria-label="Русский">RU</button>
+              <button class="chip" type="button" data-lang="tg" aria-pressed="false" aria-label="Тоҷикӣ">TJ</button>
+            </div>
+            <p class="tajik-note" id="tajik-note" lang="tg" hidden></p>
+            <button class="big" type="button" id="btn-call">Call</button>
+          </div>
+
+          <div id="controls-call" hidden>
+            <div class="meter" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <button class="big big--talk" type="button" id="btn-talk" hidden>Hold to talk</button>
+            <button class="quiet" type="button" id="btn-type-number" hidden>Type the number</button>
+            <div id="yesno" hidden>
+              <button class="big" type="button" id="btn-yes">Yes, that's right</button>
+              <button class="quiet" type="button" id="btn-no">No, that's wrong</button>
+            </div>
+            <p id="hint" hidden></p>
+            <button class="quiet" type="button" id="btn-hangup" hidden>Hang up</button>
+          </div>
+
+          <div id="controls-keypad" hidden>
+            <div class="pad" id="keypad">
+              <button type="button" data-key="1">1</button>
+              <button type="button" data-key="2">2</button>
+              <button type="button" data-key="3">3</button>
+              <button type="button" data-key="4">4</button>
+              <button type="button" data-key="5">5</button>
+              <button type="button" data-key="6">6</button>
+              <button type="button" data-key="7">7</button>
+              <button type="button" data-key="8">8</button>
+              <button type="button" data-key="9">9</button>
+              <button type="button" data-key="+">+</button>
+              <button type="button" data-key="0">0</button>
+              <button type="button" data-key="back" aria-label="Backspace">&#9003;</button>
+            </div>
+            <button class="big" type="button" id="btn-use-number">Use this number</button>
+            <button class="quiet" type="button" id="btn-no-number">I do not want to leave a number</button>
+            <button class="quiet" type="button" id="btn-back">Back</button>
+          </div>
+
+          <div id="controls-end" hidden>
+            <button class="quiet" type="button" id="btn-call-again" hidden>Call again</button>
+            <button class="big" type="button" id="btn-call-end" hidden>Call</button>
+          </div>
+        </div>
+
+        <div class="footer">
+          <a id="privacy-link" href="/privacy.html">Privacy</a>
+        </div>
+
+        <!-- First polite live region: the full machine line, written once per line (US-08.6). -->
+        <p class="visually-hidden" id="announce-line" aria-live="polite"></p>
+      </div>
+    </main>
+  </body>
+</html>
