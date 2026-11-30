@@ -18,7 +18,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Use the `jsdom` environment for `test/web/deck/dom/**` and `test/web/deck/sound/**`
     - _Requirements: 18.5, 18.6_
 
-  - [ ] 1.2 D02 (impl) Include the deck in `tsconfig.json`
+  - [x] 1.2 D02 (impl) Include the deck in `tsconfig.json`
     - Add `src/web/deck/**/*` and `test/web/deck/**/*`
     - Keep `strict`, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` on
     - _Requirements: 18.10_
