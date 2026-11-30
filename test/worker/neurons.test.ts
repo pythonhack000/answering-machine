@@ -95,16 +95,18 @@ describe('llamaNeurons', () => {
     expect(llamaNeurons(0, 6)).toBeCloseTo(2 * llamaNeurons(0, 3), 9);
   });
 
-  it('puts a typical screening turn (700 in, 80 out) between 15 and 40', () => {
+  // Llama 3.3 70B: about 40.3 Neurons (700 in, 80 out, with the 1.15 margin).
+  it('puts a typical screening turn (700 in, 80 out) between 30 and 50', () => {
     const n = llamaNeurons(chars(700), chars(80));
-    expect(n).toBeGreaterThanOrEqual(15);
-    expect(n).toBeLessThanOrEqual(40);
+    expect(n).toBeGreaterThanOrEqual(30);
+    expect(n).toBeLessThanOrEqual(50);
   });
 
-  it('puts a typical classifier (1 500 in, 200 out) between 35 and 80', () => {
+  // About 93.1 Neurons (1 500 in, 200 out, with the 1.15 margin).
+  it('puts a typical classifier (1 500 in, 200 out) between 70 and 120', () => {
     const n = llamaNeurons(chars(1_500), chars(200));
-    expect(n).toBeGreaterThanOrEqual(35);
-    expect(n).toBeLessThanOrEqual(80);
+    expect(n).toBeGreaterThanOrEqual(70);
+    expect(n).toBeLessThanOrEqual(120);
   });
 });
 
@@ -117,9 +119,11 @@ describe('a 10 minute Haunt', () => {
     expect(total).toBeLessThan(1_500);
   });
 
-  it('stays under 1 500 even with a 20 s upload on every one of the 40 turns', () => {
+  it('stays under 1 700 even with a 20 s upload on every one of the 40 turns', () => {
+    // About 17.9 (Whisper) + 22.5 (70B Haunt turn) = 40.4 per turn, 1 615 in
+    // total. That is about 16% of the 10 000 Neuron daily allowance.
     const perTurn = whisperNeurons(20_000) + llamaNeurons(chars(350), chars(50));
-    expect(40 * perTurn).toBeLessThan(1_500);
+    expect(40 * perTurn).toBeLessThan(1_700);
   });
 });
 
@@ -132,7 +136,7 @@ describe('constants', () => {
     expect(text).toMatch(/Source:[^\n]*\b\d{4}-\d{2}-\d{2}\b/);
     // Every price constant is named, so a grep finds what the comment covers.
     expect(text).toMatch(/46\.63/);
-    expect(text).toMatch(/25[_,]?608/);
-    expect(text).toMatch(/75[_,]?147/);
+    expect(text).toMatch(/26[_,]?668/);
+    expect(text).toMatch(/204[_,]?805/);
   });
 });

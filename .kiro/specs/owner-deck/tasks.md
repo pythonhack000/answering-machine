@@ -94,7 +94,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Add examples for live, classifying, UNCLASSIFIED and no selection
     - **Validates: Requirements 6.1, 6.13**
 
-  - [ ] 3.8 D18 (impl) Write `src/web/deck/view/danger-state.ts`
+  - [x] 3.8 D18 (impl) Write `src/web/deck/view/danger-state.ts`
     - `dangerStateOf(kind, trackStatus)`
     - _Requirements: 6.1, 6.13_
 
