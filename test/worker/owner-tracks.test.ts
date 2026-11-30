@@ -1003,3 +1003,59 @@ describe('DELETE /api/owner/tracks: delete all', () => {
     });
   }
 });
+
+
+// ---------------------------------------------------------------------------
+// Detail: re-brief into the deck language
+// ---------------------------------------------------------------------------
+
+describe('GET /api/owner/tracks/:id: re-brief into the owner language', () => {
+  const RU_REASON = 'Спросил про объявление и оставил номер.';
+  const RU_SUMMARY = 'Увидел объявление. Спросил про пробег.';
+
+  async function storedBrief(id: string): Promise<Brief> {
+    const row = await db
+      .prepare('SELECT brief_json FROM calls WHERE id = ?')
+      .bind(id)
+      .first<{ brief_json: string }>();
+    return JSON.parse(row?.brief_json ?? 'null') as Brief;
+  }
+
+  it('translates once, stores the new brief, and makes no model call on the second get', async () => {
+    const id = await add({ n: 1 });
+    await db.prepare('UPDATE settings SET owner_lang = ?').bind('ru').run();
+    expect((await storedBrief(id)).ownerLang).toBe('en');
+
+    const ai = createFakeAi();
+    ai.script.chat(JSON.stringify({ reason: RU_REASON, summary: RU_SUMMARY }));
+    const deps: Deps = { ...makeDeps(), ai };
+
+    const first = await handleGetTrack(detail(id), deps);
+    expect(first.status).toBe(200);
+    const firstBody = await first.json<TrackDetail>();
+    expect(ai.calls.chat).toHaveLength(1);
+    expect(firstBody.brief?.reason).toBe(RU_REASON);
+    expect(firstBody.brief?.summary).toBe(RU_SUMMARY);
+    expect(firstBody.brief?.ownerLang).toBe('ru');
+
+    const stored = await storedBrief(id);
+    expect(stored.ownerLang).toBe('ru');
+    expect(stored.reason).toBe(RU_REASON);
+    expect(stored.summary).toBe(RU_SUMMARY);
+    // Only reason, summary and ownerLang may change.
+    expect(stored).toEqual({
+      ...REAL_BRIEF,
+      reason: RU_REASON,
+      summary: RU_SUMMARY,
+      ownerLang: 'ru',
+    });
+
+    const second = await handleGetTrack(detail(id), deps);
+    expect(second.status).toBe(200);
+    const secondBody = await second.json<TrackDetail>();
+    expect(ai.calls.chat).toHaveLength(1);
+    expect(secondBody.brief?.reason).toBe(RU_REASON);
+    expect(secondBody.brief?.summary).toBe(RU_SUMMARY);
+    expect(secondBody.brief?.ownerLang).toBe('ru');
+  });
+});

@@ -4,7 +4,8 @@
 //
 // Every row goes through `toSummary` or `toDetail`, so no hash column and no storage field
 // name can reach the deck. The three hash columns are not in the query side's SELECT list
-// either. No model, no salts and no ASSETS are used here.
+// either. The model is used in one place only: `handleGetTrack` re-briefs an old brief into the
+// deck language. No salts and no ASSETS are used here.
 
 import type { Lang } from '../../core';
 import type {
@@ -14,6 +15,7 @@ import type {
   TrackStatus,
 } from '../../shared/api';
 import { getTrack, listTracks, MAX_LIST_LIMIT } from '../db/calls-query';
+import { translateBrief } from '../call/rebrief';
 import { deleteCall } from '../db/calls';
 import { loadSettings } from '../db/settings';
 import { toDetail, toSummary } from '../db/tracks';
@@ -113,7 +115,24 @@ export async function handleGetTrack(req: ParsedRequest, deps: Deps): Promise<Re
   const nowMs = deps.now();
   const row = await getTrack(deps.db, id.value, nowMs);
   if (row === null) return apiError('not_found');
-  return json(toDetail(row, nowMs, await ownerLang(deps)));
+  const lang = await ownerLang(deps);
+  const detail = toDetail(row, nowMs, lang);
+
+  // Re-brief into the current deck language. Only a brief that was really stored is
+  // translated: a degraded brief is built in `lang` and so never differs. `translateBrief`
+  // returns its input unchanged on any failure, so a failed translation writes nothing.
+  const stored = detail.brief;
+  if (row.brief_json === null || stored === null || stored.ownerLang === lang) return json(detail);
+  const translated = await translateBrief(deps, stored, lang);
+  if (translated.ownerLang === stored.ownerLang) return json(detail);
+
+  // The old brief_json in the WHERE clause keeps a concurrent write (finalize) from being
+  // overwritten. If it lost the race, the translation is still returned for this response.
+  await deps.db
+    .prepare('UPDATE calls SET brief_json = ? WHERE id = ? AND brief_json = ?')
+    .bind(JSON.stringify(translated), id.value, row.brief_json)
+    .run();
+  return json({ ...detail, brief: translated });
 }
 
 export async function handlePatchTrack(req: ParsedRequest, deps: Deps): Promise<Response> {
