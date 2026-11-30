@@ -1,0 +1,106 @@
+/* Every keyframe, animation and transition of the call page. Nothing here
+   applies unless the visitor has no reduced-motion preference, so the static
+   states in machine.css and controls.css (dim LED, still reels, solid meter,
+   flat button press) are the whole picture with reduced motion (US-20.1,
+   US-20.2, US-20.4). test/call/css.test.ts fails if an animation or
+   transition appears outside this block. */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ---------- Reels: turn while the machine talks (data-reels="on") ---------- */
+
+  [data-reels="on"] .reel {
+    animation: spin 2.2s linear infinite;
+  }
+
+  [data-reels="on"] .reel + .reel {
+    animation-duration: 1.7s;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* ---------- LED: fade between states, flash while the machine works ---------- */
+
+  .led {
+    transition:
+      background 120ms ease,
+      box-shadow 120ms ease;
+  }
+
+  [data-led="blink"] .led {
+    animation: blink 1.2s steps(1) infinite;
+  }
+
+  @keyframes blink {
+    50% {
+      opacity: 0.25;
+    }
+  }
+
+  /* ---------- Level meter: bars move while the caller talks ---------- */
+
+  .is-talking .meter span {
+    animation: level 0.5s ease-in-out infinite alternate;
+  }
+
+  .is-talking .meter span:nth-child(2n) {
+    animation-duration: 0.35s;
+  }
+
+  .is-talking .meter span:nth-child(3n) {
+    animation-duration: 0.6s;
+  }
+
+  @keyframes level {
+    to {
+      height: 100%;
+    }
+  }
+
+  /* ---------- Typing caret: blinks at the end of the line being typed ---------- */
+
+  [data-phase="speaking"] .say::after {
+    content: "";
+    display: inline-block;
+    width: 0.5ch;
+    height: 1em;
+    margin-inline-start: 0.125ch;
+    vertical-align: text-bottom;
+    background: currentColor;
+    animation: caret 1s steps(1) infinite;
+  }
+
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  /* ---------- Button press: a small drop, matching the flat pressed shadow ---------- */
+
+  .big,
+  .quiet,
+  .chip,
+  .pad button {
+    transition:
+      transform 80ms ease,
+      background-color 80ms ease,
+      box-shadow 80ms ease;
+  }
+
+  .big:active {
+    transform: translateY(4px);
+  }
+
+  .quiet:active,
+  .chip:active {
+    transform: translateY(1px);
+  }
+
+  .pad button:active {
+    transform: translateY(2px);
+  }
+}
