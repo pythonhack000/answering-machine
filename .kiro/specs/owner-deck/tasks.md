@@ -140,7 +140,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - **Property 12: Ghost stack is capped, deduplicated, self-excluding and order-preserving**
     - **Validates: Requirements 10.6, 10.9**
 
-  - [ ] 3.18 D28 (impl) Write `src/web/deck/view/ghosts.ts`
+  - [x] 3.18 D28 (impl) Write `src/web/deck/view/ghosts.ts`
     - `ghostStack(ghostIds, selfId, loadedIds)`
     - _Requirements: 10.1, 10.6, 10.9_
 
