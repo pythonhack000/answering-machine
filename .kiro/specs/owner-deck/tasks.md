@@ -243,7 +243,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Check that no data is rendered while gated, the fixed 401 message, the 429 wait with the submit disabled, 6 to 12 digit validation before any request, `type="password"`, and that the input is cleared after every submit
     - _Requirements: 1.2, 1.4, 1.5, 1.6, 1.7, 1.10_
 
-  - [ ] 8.5 D49 (impl) Write `src/web/deck/dom/pin-gate.ts`
+  - [x] 8.5 D49 (impl) Write `src/web/deck/dom/pin-gate.ts`
     - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6, 1.7_
 
   - [ ] 8.6 D50 (test) Write `test/web/deck/dom/tape-index.test.ts`
