@@ -102,7 +102,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Example tests for `looksLikeUrlOrPhone` with URLs, phone-like text and plain text
     - _Requirements: 4.10, 16.8_
 
-  - [ ] 3.10 D20 (impl) Write `src/web/deck/view/text-safety.ts`
+  - [x] 3.10 D20 (impl) Write `src/web/deck/view/text-safety.ts`
     - `looksLikeUrlOrPhone`, used only to decide not to linkify
     - _Requirements: 4.10_
 
