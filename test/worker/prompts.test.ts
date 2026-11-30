@@ -473,10 +473,11 @@ describe('slots text follows slotsMissing', () => {
   });
 
   it('puts source in the list from question 3 on', () => {
-    const slots = slotsMissing(meta(true, true), 3);
-    expect(slots).toEqual(['source']);
+    // Source is listed only while name or reason is unknown; with both known the list is empty.
+    const slots = slotsMissing(meta(true, false), 3);
+    expect(slots).toEqual(['reason', 'source']);
     const text = system(screeningMessages(screening({ slotsMissing: slots })));
-    expect(text).toContain('in this order: source');
+    expect(text).toContain('in this order: reason, source');
   });
 
   it('says nothing is missing when the list is empty', () => {
@@ -734,5 +735,154 @@ describe('screening prompt: natural phrasing, acknowledgement, personal calls', 
     expect(text).toMatch(/never ask for a phone number/i);
     expect(text).toMatch(/never ask for passwords/i);
     expect(text).toMatch(/never accuse/i);
+  });
+});
+
+// Owner feedback: the machine asked for a reason the caller had already given, kept probing after
+// name and reason were known, and asked "what if" follow-ups. The screening system text states
+// three rules against this. These tests pin the rules as text, in every call language, since the
+// rules are not part of the per-language examples.
+describe('screening prompt: no repeated questions, callback comes next, no hypotheticals', () => {
+  const langs: readonly Lang[] = ['en', 'ru', 'tg'];
+  const textFor = (callLang: Lang, over: Partial<ScreeningTurnInput> = {}): string =>
+    system(screeningMessages(screening({ callLang, ...over })));
+
+  describe('a reason already given is never asked again', () => {
+    it('tells the model to read the whole dialogue before writing', () => {
+      for (const callLang of langs) {
+        expect(textFor(callLang)).toMatch(/read the whole dialogue, not only the last line/i);
+      }
+    });
+
+    it('forbids asking for a name, a reason or a detail given anywhere in the dialogue', () => {
+      for (const callLang of langs) {
+        expect(textFor(callLang)).toMatch(
+          /never ask for a name, a reason or a detail the caller has already given anywhere in it/i,
+        );
+      }
+    });
+
+    it('lists what counts as a reason, including a question about the item', () => {
+      const text = textFor('en');
+      expect(text).toMatch(/counts as the reason/i);
+      expect(text).toContain('calling about X');
+      expect(text).toContain('is it still available');
+      expect(text).toContain('I want to buy it');
+      expect(text).toMatch(/a question about the item/i);
+    });
+
+    it('says a name given in the same sentence as the reason counts as the name', () => {
+      expect(textFor('en')).toMatch(/a name given in the same sentence counts as the name/i);
+    });
+
+    it('never asks again for a date or a time the caller already gave', () => {
+      expect(textFor('en')).toMatch(/never ask for a detail the caller already gave, such as a date or a time/i);
+    });
+
+    it('tells the model to report what it saw with have_name and have_reason', () => {
+      const text = textFor('en');
+      expect(text).toMatch(/"have_name", "have_reason": true when the caller has already said, in any line/i);
+    });
+
+    it('the dialogue carrying the reason is in the user message, not the system message', () => {
+      const messages = screeningMessages(screening({ slotsMissing: [] }));
+      expect(user(messages)).toContain('I want to ask about the blue bicycle.');
+      expect(system(messages)).not.toContain('blue bicycle');
+    });
+  });
+
+  describe('after who and why, the next question is the callback number', () => {
+    it('says that once who and why are known nothing more is needed', () => {
+      for (const callLang of langs) {
+        expect(textFor(callLang)).toMatch(
+          /once the caller has given who they are and why, nothing more is needed/i,
+        );
+      }
+    });
+
+    it('asks the model to set done, have_name and have_reason to true at that point', () => {
+      const text = textFor('en');
+      expect(text).toMatch(/set "done" true, "have_name" true and "have_reason" true/i);
+      expect(text).toMatch(/"done": true as soon as name and reason are both known from anywhere in the dialogue/i);
+      expect(text).toMatch(/never true while one of them is unknown/i);
+    });
+
+    it('says the machine asks for the number itself and the model only asks whether to call back', () => {
+      const text = textFor('en');
+      expect(text).toMatch(/the machine then asks for the number itself/i);
+      expect(text).toMatch(/only a short acknowledgement and one question: whether the owner should call them back/i);
+    });
+
+    it('ignores subject and source once name and reason are known', () => {
+      expect(textFor('en')).toMatch(/ignore subject and source in that case/i);
+    });
+
+    it('puts the order as name and reason, then the callback question, then the end', () => {
+      for (const callLang of langs) {
+        expect(textFor(callLang)).toMatch(
+          /order of the question: name and reason first \(skip whatever is known\), then the callback question, then the call ends/i,
+        );
+      }
+    });
+
+    it('with no slot missing, asks only whether the owner should call back', () => {
+      const text = textFor('en', { slotsMissing: slotsMissing({ haveName: true, haveReason: true, lastHauntMove: null }, 1) });
+      expect(text).toMatch(/nothing missing: ask only whether the owner should call back/i);
+    });
+
+    it('keeps the model out of the number itself: it never asks for a phone number', () => {
+      for (const callLang of langs) {
+        const text = textFor(callLang);
+        expect(text).toMatch(/never ask for a phone number\. the machine does that later/i);
+      }
+    });
+
+    it('asks for subject or source only when name and reason are too vague to write a message', () => {
+      expect(textFor('en')).toMatch(/only when name and reason are known but too vague to write a message/i);
+    });
+  });
+
+  describe('no hypothetical follow-ups', () => {
+    it('forbids a hypothetical or a follow-up for its own sake', () => {
+      for (const callLang of langs) {
+        expect(textFor(callLang)).toMatch(/never ask a hypothetical or a follow-up for its own sake/i);
+      }
+    });
+
+    it('names the forbidden shapes', () => {
+      const text = textFor('en');
+      expect(text).toContain('"what if that does not work"');
+      expect(text).toContain('"what time exactly"');
+      expect(text).toContain('"which day suits you"');
+      expect(text).toContain('"anything else"');
+    });
+
+    it('allows a second question on a topic only when the answer was unclear or empty', () => {
+      expect(textFor('en')).toMatch(
+        /second question about a topic only when the caller's answer was unclear or empty/i,
+      );
+    });
+
+    it('takes a date, a time or an offer as given and does not negotiate', () => {
+      const text = textFor('en');
+      expect(text).toMatch(/take it as it is/i);
+      expect(text).toMatch(/do not confirm, accept or negotiate it/i);
+    });
+
+    it('states the goal as a short message, not an interview', () => {
+      expect(textFor('en')).toMatch(/not an interview/i);
+    });
+
+    it('none of the example machine lines is a hypothetical or an "anything else" question', () => {
+      for (const callLang of langs) {
+        const examples = textFor(callLang)
+          .split('\n')
+          .filter((l) => l.startsWith('Machine:'));
+        expect(examples.length).toBeGreaterThanOrEqual(1);
+        for (const ex of examples) {
+          expect(ex).not.toMatch(/what if|anything else|what time|which day/i);
+        }
+      }
+    });
   });
 });

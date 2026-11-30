@@ -128,6 +128,9 @@ export default defineConfig(async () => {
             name: 'worker',
             include: workerFiles,
             setupFiles: ['test/worker/helpers/apply-migrations.ts'],
+            // Property tests run many D1 round trips; under a full parallel run they passed alone
+            // but hit the 5 s default. 30 s keeps a real hang visible.
+            testTimeout: 30_000,
           },
         },
       ],
