@@ -56,7 +56,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Mark each string written without a native speaker with `TODO(native review)`
     - _Requirements: 14.9_
 
-  - [ ] 2.6 D10 (impl) Write `src/web/deck/api/types.ts`
+  - [x] 2.6 D10 (impl) Write `src/web/deck/api/types.ts`
     - Re-export `TrackSummary`, `TrackDetail`, `Settings`, `CallerRecord`, `LiveInfo`, `ErrorCode` from `src/shared/api.ts` and `Brief`, `PhoneStatus`, `SpeakSpec`, `Lang`, `CallerRule` from `src/core`
     - Define no second copy of any of them
     - _Requirements: 18.4_
