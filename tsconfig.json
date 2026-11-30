@@ -15,8 +15,6 @@
     "src/worker/**/*",
     "src/shared/**/*",
     "test/core/**/*",
-    "test/worker/**/*",
-    "src/web/deck/**/*",
-    "test/web/deck/**/*"
+    "test/worker/**/*"
   ]
 }

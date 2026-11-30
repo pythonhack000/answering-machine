@@ -32,31 +32,60 @@ function subtag(tag: string): string {
   return normalise(tag).split('-')[0] ?? '';
 }
 
+// macOS novelty voices. They fit the language tag but are unusable for a call.
+const NOVELTY_NAMES: ReadonlySet<string> = new Set([
+  'albert', 'bad news', 'bahh', 'bells', 'boing', 'bubbles', 'cellos', 'wobble', 'eddy',
+  'flo', 'fred', 'good news', 'grandma', 'grandpa', 'jester', 'junior', 'kathy', 'organ',
+  'superstar', 'ralph', 'reed', 'rocko', 'sandy', 'shelley', 'trinoids', 'whisper', 'zarvox',
+]);
+
+// Network neural voices (Chrome, Edge) and the better Apple voices carry these words.
+const QUALITY_MARKS = /natural|neural|online|premium|enhanced|google|siri/i;
+
+// Recent macOS lists novelty voices as "Eddy (English (US))", so compare the part before " (".
+function isNovelty(v: VoiceInfo): boolean {
+  const base = (v.name.split(' (')[0] ?? v.name).trim().toLowerCase();
+  return NOVELTY_NAMES.has(base);
+}
+
+function isQuality(v: VoiceInfo): boolean {
+  return QUALITY_MARKS.test(v.name);
+}
+
 // Lower is better. null means the voice does not fit the language.
-function tierOf(v: VoiceInfo, target: SpeechLang): number | null {
-  if (normalise(v.lang) === target.toLowerCase()) return v.localService ? 1 : 2;
-  if (subtag(v.lang) === subtag(target)) return v.localService ? 3 : 4;
+// Local or remote service is not ranked: the network neural voices are the good ones.
+function localeRank(v: VoiceInfo, target: SpeechLang): number | null {
+  if (normalise(v.lang) === target.toLowerCase()) return 0;
+  if (subtag(v.lang) === subtag(target)) return 1;
   return null;
+}
+
+// Compare in order: not novelty, quality, exact locale, default. Negative means `a` is better.
+function compareVoices(a: VoiceInfo, b: VoiceInfo, target: SpeechLang): number {
+  const keys = (v: VoiceInfo): number[] => [
+    isNovelty(v) ? 1 : 0,
+    isQuality(v) ? 0 : 1,
+    localeRank(v, target) ?? 2,
+    v.isDefault ? 0 : 1,
+  ];
+  const ka = keys(a);
+  const kb = keys(b);
+  for (let i = 0; i < ka.length; i++) {
+    const d = (ka[i] ?? 0) - (kb[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  return 0;
 }
 
 export function pickVoice(voices: readonly VoiceInfo[], lang: Lang): VoiceChoice {
   if (voices.length === 0) return { tag: 'engine_default' };
   const target = speechLang(lang);
   let best: VoiceInfo | null = null;
-  let bestTier = Infinity;
   for (const v of voices) {
-    const tier = tierOf(v, target);
-    if (tier === null) continue;
-    // Strictly better tier wins. In the same tier a default voice replaces a non-default one.
-    // Otherwise the first listed stays, so the result is stable.
-    const better =
-      best === null ||
-      tier < bestTier ||
-      (tier === bestTier && v.isDefault && !best.isDefault);
-    if (better) {
-      best = v;
-      bestTier = tier;
-    }
+    if (localeRank(v, target) === null) continue;
+    // Only a strictly better voice replaces the current one, so the first listed wins a tie
+    // and the result is stable.
+    if (best === null || compareVoices(v, best, target) < 0) best = v;
   }
   return best === null ? { tag: 'none' } : { tag: 'voice', voice: best };
 }
