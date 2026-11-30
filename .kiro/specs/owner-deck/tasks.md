@@ -211,7 +211,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Cassette, reels, LED, counter, keys and Dymo labels for REAL, SALES, SCAM and UNCLASSIFIED
     - _Requirements: 2.2, 3.1, 17.8_
 
-  - [ ] 7.4 D42 (impl) Write `src/web/deck/styles/slip.css`
+  - [x] 7.4 D42 (impl) Write `src/web/deck/styles/slip.css`
     - Slip, ticks, Call_Back_Button (at least 48 px high), stamp, Haunt counter and the 900 px and 520 px breakpoints
     - _Requirements: 4.3, 5.12, 6.9, 6.10_
 

@@ -1,0 +1,376 @@
+/* The Slip: the pink "While you were out" message slip, its ticks, actions, stamp,
+   Haunt counter and the 900 px and 520 px breakpoints.
+   Markup and class names follow docs/design/deck.html.
+
+   This file holds the calm base look only. Rules keyed on body[data-state]
+   (burnt edges, tilt, ghosts, the visible stamp, the transitions) are in states.css,
+   and the reduced-motion equivalents are in motion.css. Colours and sizes come from
+   tokens.css. No inline style is used (Requirement 6.11).
+
+   The Reason_Line box has no filter, transform, animation or opacity rule here, and
+   none may be added: it stays sharp on every state (Requirements 6.5, 6.6). */
+
+/* ---------- Desk layout: machine and slip side by side ---------- */
+
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: var(--space-7);
+  align-items: start;
+  padding: var(--space-7) var(--space-4) var(--space-8);
+}
+
+/* ---------- Slip ---------- */
+
+.slip {
+  position: relative;
+  padding: 28px 28px 24px;
+  background: var(--slip);
+  color: var(--slip-ink);
+  border-radius: 2px;
+  box-shadow: 0 24px 40px -18px rgb(0 0 0 / 0.7), 0 2px 0 rgb(0 0 0 / 0.08);
+  transform: rotate(1.2deg);
+  font-family: var(--font-label);
+}
+
+/* The heading takes programmatic focus when the owner picks a Track (Requirement 4.13). */
+.slip h2 {
+  margin: 0 0 18px;
+  font-family: var(--font-label);
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+}
+
+/* Layers behind the slip text. Empty until states.css draws ghost copies. */
+.ghosts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The slip content sits above the ghost layers. */
+.slip > :not(.ghosts) {
+  position: relative;
+}
+
+/* ---------- Reason_Line ---------- */
+
+/* Black on white, 15 px or more, same pair on every state. Shown first on a SCAM
+   slip (the shell sets `hidden` when there is no reason). */
+.reason {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  background: #fff;
+  color: #000;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  box-shadow: 0 0 0 2px var(--dymo-scam);
+}
+
+/* ---------- From, Phone, Language ---------- */
+
+.slip dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 14px;
+}
+
+/* Slip ink, not the pale rose of the design file: it must read on the darker scam paper. */
+.slip dt {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--slip-ink);
+}
+
+.slip dd {
+  margin: 0;
+  border-bottom: 1px solid rgb(58 30 36 / 0.45);
+}
+
+/* A name the model heard, not one the owner gave. Shape, not colour. */
+.slip__heard {
+  font-style: italic;
+  border-bottom: 1px dotted currentcolor;
+}
+
+/* ---------- Message and transcript ---------- */
+
+.slip__message {
+  margin: 18px 0;
+  min-height: 5.5em;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  background: repeating-linear-gradient(
+    transparent 0 calc(1.7em - 1px),
+    rgb(58 30 36 / 0.22) calc(1.7em - 1px) 1.7em
+  );
+}
+
+.slip__note {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--slip-ink);
+}
+
+.transcript {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
+  background: rgb(255 255 255 / 0.5);
+  border-radius: 2px;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+/* Speaker is shown by a text prefix from the shell, and the machine side is also indented,
+   so the two sides differ by shape and not by colour. */
+.transcript__line {
+  white-space: pre-wrap;
+}
+
+.transcript__line[data-side="machine"] {
+  padding-left: var(--space-4);
+  font-style: italic;
+}
+
+/* ---------- Ticks ---------- */
+
+.ticks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 18px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.ticks > span::before {
+  content: "\2610";
+  margin-right: var(--space-2);
+}
+
+/* A checked tick changes the box glyph and the weight, so it is not colour alone.
+   The shell adds the accessible text "checked" or "not checked". */
+.ticks > .on {
+  font-weight: 700;
+}
+
+.ticks > .on::before {
+  content: "\2612";
+}
+
+/* ---------- Haunt line and counter ---------- */
+
+.haunt {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
+  border: 2px dashed var(--slip-ink);
+  border-radius: 2px;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--slip-ink);
+}
+
+/* "You wasted m:ss of a scammer's time". Tabular digits so the line does not jitter
+   when the shell redraws it each second; no rolling animation (Requirement 7.5). */
+.haunt__counter {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The "caller said they were real while being haunted" flag: bold, with a text marker
+   from the shell, so it is not shown by colour alone. */
+.haunt__flag {
+  font-weight: 700;
+}
+
+.haunt__flag::before {
+  content: "\26A0\FE0E";
+  margin-right: var(--space-2);
+}
+
+.haunt__status {
+  font-weight: 600;
+}
+
+/* ---------- Actions ---------- */
+
+.slip__actions {
+  margin-top: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--key-min);
+  min-height: var(--key-min);
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  transition: transform 80ms ease, filter 120ms ease;
+}
+
+.btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 1;
+  filter: grayscale(1);
+  box-shadow: inset 0 0 0 2px rgb(58 30 36 / 0.6);
+}
+
+/* Call back: the large `tel:` link. At least 48 px high, with the number beside the
+   label (Requirement 5.12). It is an anchor, so it needs the button look set here. */
+.btn--call {
+  min-height: var(--key-min);
+  gap: var(--space-3);
+  background: var(--ink);
+  color: #fff;
+}
+
+.btn__number {
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--slip-ink);
+  box-shadow: inset 0 0 0 2px rgb(58 30 36 / 0.6);
+}
+
+/* A slip button sits on pink paper, so the dark ring needs the yellow edge as well. */
+.slip .btn:focus-visible {
+  outline: var(--focus-width) solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 calc(var(--focus-width) + 2px) var(--focus);
+}
+
+/* Confirmation or fallback line after Copy number. */
+.slip__status {
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* ---------- Stamp ---------- */
+
+/* Hidden in the calm states. states.css makes it visible for SCAM and sets the 260 ms
+   transition. The stamp text is also in the Slip as screen-reader text (Requirement 17.3),
+   so this box is decorative. */
+.stamp {
+  position: absolute;
+  right: 22px;
+  bottom: 74px;
+  padding: 8px 14px;
+  border: 4px solid var(--dymo-scam);
+  border-radius: var(--radius-sm);
+  color: var(--dymo-scam);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transform: rotate(-14deg) scale(1.6);
+  opacity: 0;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+/* ---------- Note under the desk ---------- */
+
+.note {
+  grid-column: 1 / -1;
+  max-width: 70ch;
+  color: #cfe3d8;
+  font-size: var(--text-sm);
+}
+
+/* ---------- 900 px and below: one column, slip under the machine ---------- */
+
+@media (max-width: 900px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+
+  /* More specific than the body[data-state] rules in states.css, so the tilt is 0
+     on every state (Requirement 6.10). */
+  body[data-state] .desk .slip {
+    transform: none;
+  }
+}
+
+/* ---------- 520 px and below: stamp moves to the top right ---------- */
+
+@media (max-width: 520px) {
+  .slip {
+    padding: 22px 18px 20px;
+  }
+
+  /* Room on the right for the stamp, so it never covers the heading or the Reason_Line. */
+  .slip h2 {
+    font-size: 22px;
+    padding-right: 150px;
+  }
+
+  .stamp {
+    top: 14px;
+    right: 10px;
+    bottom: auto;
+    padding: 6px 10px;
+    border-width: 3px;
+    font-size: 13px;
+    transform: rotate(-10deg) scale(1.6);
+  }
+
+  body[data-state="scam"] .stamp {
+    transform: rotate(-10deg) scale(1);
+  }
+
+  /* On a SCAM slip the Reason_Line comes first, so it starts below the stamp. */
+  body[data-state="scam"] .reason {
+    margin-top: 56px;
+  }
+
+  .ticks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .slip__actions .btn {
+    flex: 1 1 100%;
+  }
+}
