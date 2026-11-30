@@ -15,7 +15,7 @@ binding = "AI"                       # Workers AI. No API key.
 [[d1_databases]]
 binding = "DB"
 database_name = "answering-machine"
-database_id = "REPLACE_WITH_DATABASE_ID"   # placeholder in the repo, see README (O-9)
+database_id = "ff1e51b5-be0b-40a1-9727-f25a62455e54"   # not a secret; a new install creates its own (README, O-9)
 migrations_dir = "migrations"
 
 [triggers]

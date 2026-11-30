@@ -52,7 +52,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Mark each string written without a native speaker with `TODO(native review)`
     - _Requirements: 14.9_
 
-  - [ ] 2.5 D09 (impl) Add Tajik strings in `src/shared/i18n/tg.ts`
+  - [x] 2.5 D09 (impl) Add Tajik strings in `src/shared/i18n/tg.ts`
     - Mark each string written without a native speaker with `TODO(native review)`
     - _Requirements: 14.9_
 
