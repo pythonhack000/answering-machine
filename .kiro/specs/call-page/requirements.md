@@ -1,6 +1,6 @@
 # Requirements: call page (caller side)
 
-Scope: the caller's page in `src/web/` (entry `index.html`, served at `/`), the shared i18n table `src/shared/i18n.ts` that the page and the Worker both read, the typed port of the synthesised tape sounds, and the static privacy page. It is the browser shell around the finished pure core (`src/core/index.ts`) and the caller API of the Worker (`.kiro/specs/worker-api`, US-08 to US-14). It does not cover the Worker, D1, the owner deck, prompt wording, or the pure rules (those are in `call-core` and `worker-api`).
+Scope: the caller's page in `src/call/` (entry `index.html`, served at `/`), the shared i18n table `src/shared/i18n.ts` that the page and the Worker both read, the typed port of the synthesised tape sounds, and the static privacy page. It is the browser shell around the finished pure core (`src/core/index.ts`) and the caller API of the Worker (`.kiro/specs/worker-api`, US-08 to US-14). It does not cover the Worker, D1, the owner deck, prompt wording, or the pure rules (those are in `call-core` and `worker-api`).
 
 Sources: `BRIEF.md` (source of truth), `.kiro/steering/tech.md`, `voice.md`, `privacy.md`, `.kiro/specs/call-core/requirements.md` and `design.md`, `.kiro/specs/worker-api/requirements.md` and `design.md`, `src/core/index.ts`, `docs/design/call.html`, `docs/design/tape-sound.js`.
 
@@ -36,14 +36,19 @@ Platform facts (Cloudflare Free plan, workers.dev subdomain `pythonhack000`): th
 
 `SpeakSpec` is `template { key, lang }`, `stall { index, lang }`, `generated { text, lang }` or `personal { text, lang }`. `endKind` is `done`, `not_taking_calls`, `out_of_tape` or `rate_limited`. Errors are `{ error: { code, message } }` with 400, 401, 409 (`stale` or `busy`), 413, 415, 429 or 503. The response never carries a verdict, a flag, a rule, a Haunt marker or a counter (`worker-api` US-13.3). `style: 'possessed'` is a voice hint only.
 
-## Constants (one module, `src/web/call/constants.ts`)
+## Constants (one module, `src/call/constants.ts`)
 
 | Name | Value | Meaning |
 |---|---|---|
 | `TYPE_MS_PER_CHAR` | 38 | Typing speed of a machine line (from `call.html`). |
 | `LINE_PAUSE_MS` | 500 | Pause after a line before the next step (from `call.html`). |
 | `MIN_HOLD_MS` | 400 | A shorter hold is an accident and is not sent. |
-| `MAX_TURN_MS` | 15 000 | Client cap per upload. Mirrors the strictest server cap (number phase, `worker-api` US-14.5). |
+| `MAX_HOLD_MS` | 14 000 | Client cap on one hold. With `RELEASE_TAIL_MS` it stays under the strictest server cap of 15 s per upload (number phase, `worker-api` US-14.5). Replaces the earlier `MAX_TURN_MS`. |
+| `RELEASE_TAIL_MS` | 150 | The recorder keeps running this long after release, so the last syllable is not cut off. |
+| `CLICK_SUPPRESS_MS` | 600 | A `click` this soon after a pointer or key sequence is ignored (US-12.8). |
+| `REQUEST_TIMEOUT_MS` | 45 000 | Client timeout per request. A timeout is a network failure. |
+| `CLIP_MAX_BYTES` | 300 000 | A greeting clip larger than this is rejected and the text fallback runs. |
+| `MAX_ACTIONS` | 16 | Most actions the page accepts in one response. |
 | `HAUNT_TICK_MS` | 5 000 | Interval of `haunt_tick` while waiting (`worker-api` US-12.5). |
 | `IDLE_HANGUP_MS` | 90 000 | Idle time before the page hangs up. Shorter than the Worker's 120 s abandon timer. |
 | `SPEECH_WATCHDOG_BASE_MS`, `SPEECH_WATCHDOG_PER_CHAR_MS` | 2 000, 120 | A line that has not ended by `base + chars * perChar` is treated as ended. |
@@ -68,7 +73,7 @@ As a caller, I want the page to load fast and talk to nobody but the machine, so
 5. The glyph coverage of the three fonts shall be checked for Russian and Tajik Cyrillic, including the letters Ӣ ӣ Ӯ ӯ Қ қ Ғ ғ Ҳ ҳ Ҷ ҷ. Where a font lacks a glyph, the CSS font stack shall fall back to a system monospace or sans-serif face, never to a remote font. See open point C-3.
 6. The page shall set no cookie, no `localStorage`, no `sessionStorage`, no IndexedDB entry and no Cache API entry, and shall run no analytics, ads or third-party script (`privacy.md` section 1). The single exception is the optional device id of US-06.
 7. The call token, the `seq` and all call state shall live only in JavaScript memory. They shall not be put in the URL, the history, a storage API or a log.
-8. The page shall never use `innerHTML`, `outerHTML`, `insertAdjacentHTML` or `document.write` with caller-derived or server-derived text. All such text, including `generated` and `personal` lines and the `readback` fields, shall be written with `textContent` (`tech.md`, `privacy.md` section 3). **(Check in `npm run check`: a grep fails the build if `innerHTML` appears under `src/web/`.)**
+8. The page shall never use `innerHTML`, `outerHTML`, `insertAdjacentHTML` or `document.write` with caller-derived or server-derived text. All such text, including `generated` and `personal` lines and the `readback` fields, shall be written with `textContent` (`tech.md`, `privacy.md` section 3). **(Check in `npm run check`: a grep fails the build if `innerHTML` appears under `src/call/`.)**
 9. The page shall log nothing about a call to the console in the production build: no transcript, number, token or device id.
 10. `index.html` shall set `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">` and a `<meta name="referrer" content="no-referrer">`. Page height shall use `100dvh` with a `100vh` fallback, so the iOS address bar does not hide the Call button.
 
@@ -123,7 +128,7 @@ As a caller, I want one big Call button that picks up the line, so that I do not
 3. When the caller taps Call, the page shall run these steps inside the tap handler, in this order, with no `await` before the first three:
    1. play the key clunk (US-11.2), which creates and resumes the `AudioContext`;
    2. unlock `speechSynthesis` by speaking one silent utterance (empty text, volume 0) and cancelling nothing else, so iOS allows later lines;
-   3. unlock one `HTMLAudioElement` by playing a muted, zero-length source, so the Tajik clip can play later (US-10.3);
+   3. unlock one `HTMLAudioElement` by playing a silent WAV, built in memory and played from a `blob:` URL (revoked afterwards), so the Tajik clip can play later (US-10.3). The Worker's CSP forbids `data:` media, so no `data:` URI is used and no audio file ships;
    4. call `navigator.mediaDevices.getUserMedia({ audio: true })`.
 4. If `getUserMedia` fails with `NotAllowedError` or `SecurityError`, or `NotFoundError`, then the page shall show `mic_blocked` ("The microphone is blocked or missing. Allow it in your browser settings, then tap Call again.") with a Call button to retry. No call row exists at this point because `start` has not been sent.
 5. When the microphone is granted, the page shall disable the audio tracks (`track.enabled = false`) until the caller holds the talk button (US-12.3), then send `POST /api/call/start` with `{ lang, page, deviceId? }` and show the connecting state (reels on, LED blinking, `status_connecting`).
@@ -158,8 +163,8 @@ As a developer, I want one place that turns server actions into screen and sound
 1. The page shall execute the actions of every `CallResponse` strictly in the order received, one at a time, waiting for each `speak` to finish before the next action (`worker-api` US-13.7). **(PBT: for arbitrary action lists, the sequence of executed port calls equals the input order.)**
 2. The page shall keep `seq` from the latest response and send it as `X-Call-Seq` or `seq` in the next request. **(PBT: `seq` sent equals the `seq` of the last applied response.)**
 3. The page shall have at most one request in flight per call. A caller input that arrives while a request is in flight shall be ignored by the UI (the controls are disabled, US-12.4).
-4. After executing a response whose last executed action is a `speak`, and `ended` is false, the page shall send `{ tag: 'speech_done' }`. After a response whose last action is `listen`, `show_keypad` or `readback`, the page shall not send `speech_done`, because the core already asked for the next input. **(PBT: `speech_done` is sent if and only if the response is not ended and its last action is `speak`.)**
-5. For a `readback` action the page shall show the read-back screen (US-14), speak the sentence built from it, and then wait for the caller. It shall send `speech_done` after that speech, because the core moves from `readback` to `listen` on it.
+4. After executing a response that is not ended and whose last action is `speak` or `readback`, the page shall send `{ tag: 'speech_done' }`. After a response whose last action is `listen` or `show_keypad`, the page shall not send `speech_done`, because the core already asked for the next input. The last action is read from the raw action list, before unknown actions are skipped. **(PBT: `speech_done` is sent if and only if the response is not ended and its last raw action is `speak` or `readback`.)**
+5. For a `readback` action the page shall show the read-back screen (US-14), speak the sentence built from it, and then wait for the caller. It shall send `speech_done` after that speech under the rule of item 4, because the core moves from `readback` to `listen` on it.
 6. For `listen`, the page shall play the beep and enable the talk button (US-12). For `show_keypad`, the page shall follow US-15.4.
 7. When a response has `ended: true`, the page shall execute its `speak` actions, then show the end screen for `endKind`, stop all timers, stop the microphone tracks, and send no further event. **(PBT: after an ended response, no request is made.)**
 8. If a `speak` action has a template key, stall index or kind that the page does not know (a version difference between page and Worker), then the page shall skip that line silently and carry on. It shall not throw, show an error or stop the call. **(PBT: for arbitrary unknown keys, the executor completes.)**
@@ -187,7 +192,7 @@ As a caller, I want to hear the machine's lines in my language where my device c
 2. Voices load asynchronously in Chrome and Safari. The page shall wait for `getVoices()` to be non-empty or for the `voiceschanged` event, for at most `VOICES_WAIT_MS`, before the first line is spoken.
 3. Rate and pitch shall follow `tape-sound.js`: normal `rate 0.95`, `pitch 1`. For a `style: 'possessed'` action: `rate 0.78`, `pitch 0.35`. The values shall live in one place.
 4. Before speaking a line, the page shall call `speechSynthesis.cancel()`, so a late callback of the previous line cannot overlap.
-5. If no voice exists for the language (including `ru` for a Russian or Tajik call), then the page shall show `no_voice` ("No voice for this language is available on this device. The machine's lines appear as text.") in small type, speak nothing, and let the typing time set the pace of the call.
+5. If the voice list is loaded and holds no voice for the language (including `ru` for a Russian or Tajik call), then the page shall show `no_voice` ("No voice for this language is available on this device. The machine's lines appear as text.") in small type, speak nothing, and let the typing time set the pace of the call. If the voice list is still empty after `VOICES_WAIT_MS`, the page shall not show `no_voice`. It shall let the engine pick its default voice and rely on the watchdog of item 6.
 6. Speech end events are unreliable on some engines (a line can be cut off by the OS, or `onend` never fires). The page shall start a watchdog for every line with the delay `SPEECH_WATCHDOG_BASE_MS + chars * SPEECH_WATCHDOG_PER_CHAR_MS`, and treat the line as ended when the watchdog fires. A late `onend` after that shall be ignored. **(PBT with a fake clock: for arbitrary lines and any pattern of `onend`, `onerror` and silence from the speech port, the executor finishes every line exactly once and never stalls.)**
 7. If `speechSynthesis.speak` throws or fires `onerror`, the page shall treat the line as spoken and continue. It shall not show an error.
 8. When the call ends or the caller hangs up, the page shall call `speechSynthesis.cancel()`.
@@ -204,9 +209,10 @@ As a Tajik-speaking caller, I want to see the questions in Tajik and hear them r
    1. fetch `GET /api/call/greeting-clip`;
    2. on 200, create an object URL from the response, set it on the audio element unlocked in US-05.3, and play it;
    3. while the clip plays, show the line `greeting_clip_playing` instead of typed text, and the reels and LED as for a spoken line;
-   4. when playback ends, errors, or does not start within 3 s after the response, continue as the finished line;
+   4. when playback ends, or errors after sound has started, continue as the finished line;
    5. revoke the object URL when playback ends.
-4. If the clip request returns 404, fails, or the page is not `default`, then the page shall show the Tajik greeting as large text and read it with the Russian voice, exactly as for any other Tajik line (`voice.md`: if the owner has not recorded a clip).
+   6. if the browser cannot play the clip's MIME type (`canPlayType`), or playback fails or does not start within 3 s, fall back to item 4 (text and the Russian voice), because a clip that never produced sound would leave the caller with silence and no words.
+4. If the clip request returns 404, fails, the clip cannot start (item 3.6), or the page is not `default`, then the page shall show the Tajik greeting as large text and read it with the Russian voice, exactly as for any other Tajik line (`voice.md`: if the owner has not recorded a clip).
 5. The clip shall be held in memory only for the length of playback, never stored (`privacy.md` section 2). The clip bytes shall not be logged.
 6. The notices, the Tajik statement of US-03.5 and the fallback text shall carry the same notice in written Tajik (`privacy.md` section 1).
 7. Latin letters and digits shall not appear inside a Tajik sentence, except in the read-back numerals of US-14.2 (`voice.md`). **(Check: the Tajik rows of the i18n table contain no Latin letters, other than the placeholder name `{digits}`.)**
@@ -215,7 +221,7 @@ As a Tajik-speaking caller, I want to see the questions in Tajik and hear them r
 
 As a caller, I want the click, beep and hiss of an old machine, so that the page feels like one, without any audio file.
 
-1. The sounds of `docs/design/tape-sound.js` shall be ported to a typed module `src/web/tape-sound.ts` with named exports `clunk`, `beep`, `startHiss`, `stopHiss` and a `TapeSound` port interface that tests can fake. The module shall create sounds only with the Web Audio API. No audio file shall ship in the build (`tech.md`).
+1. The sounds of `docs/design/tape-sound.js` shall be ported to a typed module `src/call/audio/tape-sound.ts` with named exports `clunk`, `beep`, `startHiss`, `stopHiss` and a `TapeSound` port interface that tests can fake. The module shall create sounds only with the Web Audio API. No audio file shall ship in the build (`tech.md`).
 2. The `AudioContext` shall be created and resumed only inside a user gesture, which is the Call tap (US-05.3). Before that, every sound function shall be a no-op. If `AudioContext` is unavailable, every sound function shall stay a no-op and the call shall continue without sound.
 3. The key clunk shall play on: the Call tap, a release of the talk button (as in `call.html`), each keypad key, the Yes and No buttons, and Hang up.
 4. The beep shall be a 1 kHz sine, `BEEP_MS` long, with the envelope of `tape-sound.js`. It shall play when a `listen` action is executed, before the talk button is enabled (the 1 kHz beep of `BRIEF.md`). It shall not overlap speech.
@@ -235,16 +241,16 @@ As a caller, I want the click, beep and hiss of an old machine, so that the page
 As a caller, I want to hold a button while I talk and let go when I am done.
 
 1. After a `listen` action and its beep, the page shall show the talk button, "Hold to talk" (`btn_talk`), at least 64 CSS pixels high, with the styling of `.big--talk`, and the status line `status_your_turn` ("Your turn. Speak after the beep.").
-2. While the talk button is held, the page shall show the label "Release when done" (`btn_release`), the held style (`.is-held`), the LED solid red (`data-led="rec"`), the reels on and the level meter in its talking state, as in `call.html`.
+2. While the talk button is held, the page shall show the label "Release when done" (`btn_release`), the held style (`.is-held`), the LED solid red (`data-led="rec"`), the reels on and the level meter in its talking state, as in `call.html`. The LED shall be solid red only while the microphone is hot. In "your turn" it shall be off, and the status line says whose turn it is (this differs from `call.html`, which lights it earlier).
 3. When the button is pressed, the page shall set the audio tracks to `enabled = true` and start the `MediaRecorder`. When the recording stops, it shall set them to `enabled = false` again. Between turns the microphone shall be muted.
-4. The talk button shall be disabled, and a hold shall be ignored, while: a machine line is being spoken or typed, a request is in flight, the call has ended, or the keypad is open. The talk button shall be enabled only after a `listen` action has been executed and until the next request starts.
+4. The talk button shall be disabled, and a hold shall be ignored, while: a machine line is being spoken or typed, a request is in flight, the call has ended, or the keypad is open. The one exception is a background `haunt_tick` request (US-18.1): it does not disable the talk button, and a recording that ends while a tick is in flight shall be queued and sent as soon as the tick response has been applied, with the new `seq`. The talk button shall be enabled only after a `listen` action has been executed and until the next request starts.
 5. If the page is in a state where the beep could not be heard (no `AudioContext`), the screen shall still show the visual cue of item 1 so the caller knows it is their turn.
 6. The talk button shall be driven by Pointer Events with pointer capture (`setPointerCapture` on `pointerdown`), so that a finger that drifts off the button does not end the recording. `pointerup` and `pointercancel` shall end it. The `pointerleave` handling of `call.html` shall not be used.
 7. The button shall also work by keyboard: Space or Enter held down starts, release ends, and key repeat shall be ignored (`call.html`).
 8. For assistive technology that activates a control with a single `click` and no `pointerdown`, a `click` without a preceding pointer sequence shall toggle: the first starts recording, the next stops it. The label shall say which.
 9. The page shall suppress the iOS long-press callout and text selection on the button (`-webkit-touch-callout: none`, `user-select: none`, and a `contextmenu` handler that prevents the default) and shall set `touch-action: none` on it.
 10. If the hold lasts less than `MIN_HOLD_MS`, the page shall discard the recording, send nothing, show the hint `hold_hint` ("Hold the button while you talk. Let go when you are done."), and keep the talk button enabled. **(PBT: for any hold duration below `MIN_HOLD_MS`, no request is made.)**
-11. If the hold reaches `MAX_TURN_MS`, the page shall stop the recording and send it, as if the caller had released. The meter shall show the remaining time.
+11. If the hold reaches `MAX_HOLD_MS`, the page shall stop the recording and send it, as if the caller had released. The meter shall show the remaining time.
 12. If the page loses visibility, the `pagehide` event fires, or the tab is backgrounded while recording, the page shall stop and discard the recording without sending it.
 13. The page shall not start a second recording while one is active or while the upload is in flight.
 14. Push to talk is the only voice input. The page shall not offer an always-open microphone, voice activity detection or auto-listening.
@@ -254,7 +260,7 @@ As a caller, I want to hold a button while I talk and let go when I am done.
 As a caller, I want my words sent to the machine and nothing else kept.
 
 1. The page shall pick the `MediaRecorder` MIME type by feature detection, in this order, with the first one for which `MediaRecorder.isTypeSupported` is true: `audio/webm;codecs=opus`, `audio/mp4`, `audio/webm`, `audio/ogg;codecs=opus` (`tech.md`). **(PBT with a fake `isTypeSupported`: the result is the first supported entry of the list, or `null`.)** If the result is `null`, US-05.2 applies at load.
-2. The page shall record into memory chunks and build one `Blob` when the recorder stops. It shall measure the declared duration in whole milliseconds from `performance.now()` between start and stop, clamped to `[0, MAX_TURN_MS]`.
+2. The page shall record into memory chunks and build one `Blob` when the recorder stops. It shall measure the declared duration in whole milliseconds from `performance.now()` between start and stop, plus `RELEASE_TAIL_MS`, clamped to `[0, MAX_HOLD_MS + RELEASE_TAIL_MS]`.
 3. The page shall upload with `POST /api/call/turn`, headers `X-Call-Token`, `X-Call-Seq`, `X-Audio-Ms` and `Content-Type` equal to the Blob's type (parameters allowed, as `worker-api` US-02.3 accepts), and the Blob as the body.
 4. Audio shall exist only in memory: in the recorder's chunks and the Blob, until the upload ends (success, final failure or discard), and then it shall be released (references dropped, `URL.revokeObjectURL` for any object URL). The page shall not write audio to any storage, to a download, or to `<audio>` playback. No audio of the caller's voice shall be replayed (`privacy.md` section 2).
 5. While the upload and the model run, the page shall show the thinking state: `status_thinking` ("One moment."), reels on, LED blinking, the talk button disabled, and no spinner that moves under reduced motion.
@@ -285,7 +291,7 @@ As a caller, I want to hear my number read back one digit at a time and say whet
 As a caller, I want to type my number when speaking it does not work, and have the typed number win.
 
 1. After the greeting has finished (the first `listen`), the page shall show a quiet button, "Type the number" (`btn_type_number`), under the talk button, as in `call.html`, and it shall stay available in every state until the call ends. Before that it shall be hidden.
-2. When the button is tapped, the page shall replace the controls with the keypad of `call.html`: a 3 × 4 grid with 1 to 9, `+`, 0 and a backspace (`⌫`), each key at least 52 CSS pixels high, a large display of the typed value in Michroma type (initially `+`), a primary button "Use this number" (`btn_use_number`), a quiet button "Back" (`btn_back`) that returns to the previous controls, and a quiet button "I do not want to leave a number" (`btn_no_number`). The page shall send `{ tag: 'keypad_opened' }` when the keypad opens. The keypad shall be reachable by keyboard and shall accept the keys 0 to 9, `+` and Backspace from a physical keyboard.
+2. When the button is tapped, the page shall replace the controls with the keypad of `call.html`: a 3 × 4 grid with 1 to 9, `+`, 0 and a backspace (`⌫`), each key at least 52 CSS pixels high, a large display of the typed value in Michroma type (initially `+`), a primary button "Use this number" (`btn_use_number`), a quiet button "Back" (`btn_back`) that returns to the previous controls, and a quiet button "I do not want to leave a number" (`btn_no_number`). Opening the keypad sends no request (the core ignores `keypad_opened`, and a request would cost a rate-limit count and race with `speech_done`). The keypad shall be reachable by keyboard and shall accept the keys 0 to 9, `+` and Backspace from a physical keyboard.
 3. The typed value shall match `^\+?[0-9]{0,15}$` at all times. A `+` shall be accepted only as the first character, and digits beyond `KEYPAD_MAX_DIGITS` shall be ignored. **(PBT: for arbitrary key sequences, the value always matches the pattern.)**
 4. When a `show_keypad` action arrives together with a `listen` action in the same response, the page shall make sure the "Type the number" button is shown and visible. When `show_keypad` arrives with no `listen` (the core is waiting for typed digits), the page shall open the keypad on its own.
 5. "Use this number" shall send `{ tag: 'digits_typed', digits }` with the typed value. It shall be disabled while the value has no digit. The page shall not validate or normalise the number. The core's normaliser decides (`call-core` US-01). Typed digits always win over transcribed digits, and the page shall send them as typed and never merge them with anything (`call-core` US-04).
@@ -301,7 +307,7 @@ As a caller, I want a clear end to the call, so that I know the machine has my m
 
 1. When the server ends the call with `endKind: 'done'`, the page shall show the end screen: the machine's last line (normally "Message recorded. Goodbye.") kept large on the screen, the sub line `ended_sub` for the page (default: "The owner has your message." and for `page100`: "The station has your message."), reels stopped and the LED off, as in `done()` of `call.html`.
 2. The end sub line shall not promise anything on the owner's behalf. In particular it shall not say that the owner will call back (`voice.md`: "I'll pass it on", never "he will call you back"). This replaces the sentence in `call.html`.
-3. When a number was confirmed (a `confirm_yes` that the Worker accepted), the end screen shall show `ended_number` ("Your number: {digits}") with the digits from the last `readback` display. The number shall never come from the keypad value or from anywhere else (US-14.6).
+3. When a number was confirmed, the end screen shall show `ended_number` ("Your number: {digits}") with the digits from the last `readback` display. The number shall never come from the keypad value or from anywhere else (US-14.6). "Confirmed" means that the closing line followed a read-back with no `readback_retry` line in between. This covers a spoken "yes" as well as the Yes button, because the page cannot see a spoken answer.
 4. The end screen shall show a quiet button "Call again" (`btn_call_again`) for `done` and for a hang-up. It returns to the intro screen with the same language and page, and starts nothing by itself. It shall not appear for `not_taking_calls`, `out_of_tape` or `rate_limited` (US-17).
 5. The page shall show a quiet "Hang up" button (`btn_hangup`, 48 CSS pixels high) from the first line of the call until it ends. When tapped, the page shall: play the clunk, cancel speech, stop and discard any recording, send `{ tag: 'hangup' }`, stop all tracks, and show the hang-up end screen (`hung_up`, "Call ended.") without waiting for the response beyond one request. A `hangup` that fails shall not block the screen.
 6. The page shall stop every microphone track (`track.stop()` on each track of the stream) and release the stream whenever the call ends for any reason: server end, hang-up, an error screen, `pagehide`, or an ended `start`. **(PBT with a fake stream: for every ending path, all tracks are stopped exactly once.)**
@@ -325,7 +331,7 @@ As a caller, I want to be told plainly when the line cannot take me, without any
 
 As the owner, I want the Haunt clock to keep running on the Worker while a scammer is silent, without the page revealing anything.
 
-1. While the last executed `speak` action had `style: 'possessed'` and the page is waiting for the caller (not recording, not speaking, no request in flight, not ended), the page shall send `{ tag: 'haunt_tick' }` every `HAUNT_TICK_MS`. It shall stop sending ticks when a later `speak` action has `style: 'normal'`, when the caller starts to record, and when the call ends. **(PBT with a fake clock: no tick is sent in any other state, and at most one request is in flight.)**
+1. While the last executed `speak` action had `style: 'possessed'` and the page is waiting for the caller (not recording, not speaking, no request in flight, not ended), the page shall send `{ tag: 'haunt_tick' }` every `HAUNT_TICK_MS`. It shall stop sending ticks when a later `speak` action has `style: 'normal'`, when the caller starts to record, and when the call ends. **(PBT with a fake clock: no tick is sent in any other state, and at most one request is in flight.)** A background `haunt_tick` in flight does not disable the talk button. A recording that ends meanwhile is queued and sent after the tick response, with the new `seq` (US-12.4).
 2. A tick response shall be executed like any other response (it can carry the `haunt_end` line and `ended: true` at the cap).
 3. The page shall change nothing visible because of `style: 'possessed'` other than the voice rate and pitch and the sound of US-11.6. It shall show no text, colour, label, torn-tape, red-frame or other effect that tells the caller they are being haunted, classified or flagged (`voice.md`, `BRIEF.md`: the spooky look is the owner's deck).
 4. The page shall show no counter, timer or score of any kind about the call.
@@ -388,10 +394,10 @@ As a caller on any common phone or computer, I want the call to work.
 
 As a developer, I want every caller-facing string in one table, and as a caller I want the privacy facts in my language.
 
-1. The page and the Worker shall read caller-facing text only from `src/shared/i18n.ts` (`tech.md`: no inline strings). The table shall be keyed by `Lang` and key, exported as `I18N`, with `t(lang, key)` and `renderSay(say: SpeakSpec, lang: Lang, page: PageId): string` (the function the Worker needs, `worker-api` design 13.2). `renderSay` shall resolve a `template`, a `stall` (`stall_{index}`), a `generated` and a `personal` spec to text, with the page rule of US-04.5.
+1. The page and the Worker shall read caller-facing text only from `src/shared/i18n.ts` (`tech.md`: no inline strings). The table shall be keyed by `Lang` and key, exported as `I18N`, with `t(lang, key)` and `renderSay(say: SpeakSpec, lang: Lang, page: PageId): string` (the function the Worker needs, `worker-api` design 13.2). `renderSay` shall resolve a `template`, a `stall` (`stall_{index}`), a `generated` and a `personal` spec to text, with the page rule of US-04.5. It shall return a string and never throw. `tryRenderSay(...)` shall return `string | null`: `null` for an unknown template key, an out-of-range stall index or an unknown spec kind, so the page can skip that line (US-07.8). `renderSay` shall return `tryRenderSay(...) ?? ''`.
 2. The table shall contain every key of `voice.md` ("Template lines"): `greeting`, `didnt_catch`, `ask_who`, `ask_reason`, `ask_more`, `ask_number`, `readback`, `readback_retry`, `closing`, `not_secrets`, `i_am_machine`, `cant_answer`, `emergency`, `snoozed`, `heard_before`, `haunt_drop`, `haunt_end`, `out_of_tape`, `not_taking_calls`, `notice`.
 3. The table shall contain at least 12 Haunt stall lines per language, `stall_0` to `stall_11` or more, with the count in a constant read by the core's `stallCount` check. Every stall shall: be one or two short sentences of at most 20 words, contain no digit, no URL, no name and no instruction, and pass the core's `filterHauntOutput` unchanged. **(PBT or example test over every stall in every language.)**
-4. The table shall contain the page keys this spec uses: `notice_machine`, `notice_number`, `tajik_note`, `no_voice`, `cant_record`, `mic_blocked`, `btn_call`, `btn_talk`, `btn_release`, `btn_yes`, `btn_no`, `btn_type_number`, `btn_use_number`, `btn_no_number`, `btn_back`, `btn_hangup`, `btn_call_again`, `hold_hint`, `send_failed`, `number_invalid`, `number_noted`, `unavailable`, `too_many_calls`, `line_dropped`, `hung_up`, `ended_sub`, `ended_number`, `greeting_clip_playing`, `privacy_link`, `status_connecting`, `status_speaking`, `status_your_turn`, `status_recording`, `status_thinking`, `status_ended`, `call_title`, `call_sub`, and the page-config keys of US-04.2 for each `PageId`.
+4. The table shall contain the page keys this spec uses: `notice_machine`, `notice_number`, `tajik_note`, `no_voice`, `cant_record`, `mic_blocked`, `btn_call`, `btn_talk`, `btn_release`, `btn_yes`, `btn_no`, `btn_type_number`, `btn_use_number`, `btn_no_number`, `btn_back`, `btn_hangup`, `btn_call_again`, `hold_hint`, `send_failed`, `number_invalid`, `number_noted`, `unavailable`, `too_many_calls`, `line_dropped`, `hung_up`, `ended_sub`, `ended_number`, `greeting_clip_playing`, `privacy_link`, `status_connecting`, `status_speaking`, `status_your_turn`, `status_recording`, `status_thinking`, `status_ended`, `page_default_title`, `page_default_sub`, and the page-config keys of US-04.2 for each `PageId`, named `page_{id}_tape`, `page_{id}_title`, `page_{id}_sub`, `page_{id}_greeting` and `page_{id}_ended_sub` (the `default` page uses `greeting` for its greeting text and the `ended_sub` copy under `page_default_ended_sub`).
 5. **(PBT / exhaustive test)** Every key exists in `en`, `ru` and `tg`, no value is empty, no value contains the substring `TODO` in a shipped build, and every `{placeholder}` in the English value appears in the other two. A key added in one language and missing in another shall fail the build.
 6. Every Russian and Tajik value shall be written by a native speaker. A value that is not yet reviewed shall carry `TODO(native review)` in a comment and be listed in the README section "Native review needed", so that the list is checkable. Russian uses "вы" and Tajik uses "шумо" (`voice.md`).
 7. Machine lines in the table shall obey `voice.md`: calm and polite, no exclamation marks, no emoji, no slang, no claim to be human, no promise on the owner's behalf, no verdict. The page-only strings follow the same tone.
@@ -404,29 +410,25 @@ As a developer, I want every caller-facing string in one table, and as a caller 
 ## 7. Structure and ports (informative, shapes the tests)
 
 ```
-src/web/
-  index.html                call page entry (Vite)
-  privacy.html              static privacy text
-  call/
-    main.ts                 wires ports to the DOM, no logic
-    constants.ts            the table above
-    view-state.ts           ViewState union and reducer: intro | connecting | speaking | your_turn | recording
-                            | thinking | readback | keypad | ended(kind) | error(kind)
-    controller.ts           the driver: executes actions, sends events, owns seq and token (US-07)
-    actions.ts              executeResponse(response, ports) -> sequence of port calls
-    speech.ts               voice choice, watchdog, Tajik rule (US-09, US-10)
-    recorder.ts             mime picking, hold logic, upload (US-12, US-13)
-    keypad.ts               pure keypad value reducer (US-15.3)
-    net.ts                  fetch wrapper with the retry rules (US-13.6 to 13.11)
-    ticks.ts                haunt tick and idle timers on an injected clock (US-16.8, US-18)
-    page-config.ts          page lookup from `?from=` (US-04.1)
-  tape-sound.ts             typed port of tape-sound.js (US-11)
-  fonts/ styles/            WOFF2 files and CSS (no inline style)
+index.html                         call page entry (Vite, repo root)
+privacy.html                       static privacy text (repo root)
+src/call/
+  main.ts                          composition root, no rules
+  constants.ts                     the table above
+  model/                           pure: types, initial, reduce, pump, derive, timers, view-model, support
+  protocol/                        pure: wire (decodeResponse), net-plan (retry decisions)
+  input/                           pure: keypad, hold
+  speech/                          pure: voices, line, clip
+  audio/                           mime (pure), tape-sound (US-11), capture (shell)
+  io/                              browser adapters: ports, api, speech-port, clip-port, device-id, clock, probe
+  ui/                              controller, dom, animator, events, announce
+  styles/ fonts/                   CSS and WOFF2 files (no inline style)
 src/shared/
-  i18n.ts  pages.ts  api.ts   shared with the Worker
+  api.ts  pages.ts  i18n/  retention.ts   shared with the Worker
+test/call/                         mirrors src/call/, plus helpers/
 ```
 
-Ports (interfaces the controller receives, with fakes in `test/web/`): `Api` (fetch), `Speech` (voices, speak, cancel), `Sound` (the `TapeSound` interface), `Recorder` (start, stop, mime), `Clock` (now, setTimeout, setInterval), `Dom` (a minimal render interface that takes only strings), `Storage` (device id only).
+Ports (interfaces the controller receives, with fakes in `test/call/`): `Api` (fetch), `Speech` (voices, speak, cancel), `Sound` (the `TapeSound` interface), `Recorder` (start, stop, mime), `Clock` (now, setTimeout, setInterval), `Dom` (a minimal render interface that takes only strings), `Storage` (device id only).
 
 ## 8. Testing and checks
 
@@ -434,8 +436,8 @@ Ports (interfaces the controller receives, with fakes in `test/web/`): `Api` (fe
 
 1. The logic modules in section 7 shall be written against the ports, so Vitest runs them in Node with no browser and no DOM. The glue in `main.ts` shall stay free of rules. No new dev dependency shall be added without approval (`tech.md`). A DOM test library (jsdom or happy-dom) or a browser runner (Playwright) is not in the allowed list. See open point C-5.
 2. Example tests shall cover: the greeting and read-back flow with scripted `CallResponse` values; `speech_done` rules; every error and end screen of US-17; the Tajik clip path with 200, 404 and a stalled clip; the typed-versus-transcribed flow (`digits_typed` sent as typed); the mic-denied path; the unsupported-browser path; the ignored-caller start; the double-tap guard; and `?from=page100` against the page config.
-3. The **(PBT)** items of this spec shall each have one test file in `test/web/`, with `FC_RUNS` as in the README. The state-machine style invariants of the controller shall be checked over arbitrary sequences of UI events and scripted responses: at most one request in flight; no request after `ended`; no request carrying a stale `seq`; the microphone muted outside a hold; all tracks stopped on every end; no recording while speaking; no tick outside Haunt-style waiting.
-4. `npm run check` shall add three grep rules for `src/web/`: no `innerHTML`, `outerHTML`, `insertAdjacentHTML` or `document.write`; no `fetch(` to a host other than same-origin paths; no `console.` in non-test code. It shall also fail if the built `dist/index.html` contains an inline `<script>`, `<style>` or `style=` attribute, or a third-party URL.
+3. The **(PBT)** items of this spec shall each have one test file in `test/call/`, with `FC_RUNS` as in the README. The state-machine style invariants of the controller shall be checked over arbitrary sequences of UI events and scripted responses: at most one request in flight; no request after `ended`; no request carrying a stale `seq`; the microphone muted outside a hold; all tracks stopped on every end; no recording while speaking; no tick outside Haunt-style waiting.
+4. `npm run check` shall add three grep rules for `src/call/`: no `innerHTML`, `outerHTML`, `insertAdjacentHTML` or `document.write`; no `fetch(` to a host other than same-origin paths; no `console.` in non-test code. It shall also fail if the built `dist/index.html` contains an inline `<script>`, `<style>` or `style=` attribute, or a third-party URL.
 5. A manual device checklist (`docs/call-page-checklist.md`, written with the design) shall be run before release on the four platforms of US-22.6, with these steps: notices visible without scrolling; Call prompts for the microphone only after the tap; greeting speaks (or, in Tajik, plays the clip or reads with the Russian voice); beep then hold-to-talk records and uploads; a spoken number is read back digit by digit; "No" twice reaches the keypad; a typed number is read back and wins; the end screen shows "Message recorded."; an ignored device shows "This line is not taking calls"; reduced motion on shows no animation; microphone indicator goes off at the end; background and lock the phone mid-call, then return.
 6. The page shall not be tested against the real Workers AI. It is tested against scripted responses. The full path (page, Worker, models) is covered by the Worker's scenarios and the manual smoke run.
 
