@@ -127,6 +127,28 @@ export function createDom(doc: Document): DomHandle {
   const btnCallAgain = byId(doc, 'btn-call-again');
   const btnCallEnd = byId(doc, 'btn-call-end');
 
+  // The recording notice holds the #notice-number span, so its own text goes into the first text
+  // node. Writing textContent on the paragraph would delete the span. The `notice` key starts
+  // with the machine sentence, which #notice-machine already shows, so that prefix is cut.
+  function setRecordingText(recording: string, machine: string): void {
+    let text = recording;
+    if (machine !== '' && text.startsWith(machine)) text = text.slice(machine.length);
+    text = text.trim();
+    let node: Node | null = null;
+    for (const child of Array.from(noticeRecording.childNodes)) {
+      if (child.nodeType === 3) {
+        node = child;
+        break;
+      }
+    }
+    if (node === null) {
+      node = doc.createTextNode('');
+      noticeRecording.insertBefore(node, noticeRecording.firstChild);
+    }
+    const next = text === '' ? '' : `${text} `;
+    if (node.nodeValue !== next) node.nodeValue = next;
+  }
+
   const labelled = BUTTON_LABELS.map(([id, key]) => ({ el: byId(doc, id), key }));
   const chips = Array.from(byId(doc, 'chips').querySelectorAll<HTMLElement>('[data-lang]'));
 
@@ -247,12 +269,17 @@ export function createDom(doc: Document): DomHandle {
 
     for (const { el, key } of labelled) setText(el, t(vm.lang, key));
 
+    // The talk button is set here too, so its text follows the language even while the call
+    // panel is hidden. The call panel writes the same table text again from the view-model.
+    setText(btnTalk, t(vm.lang, vm.controls.kind === 'call' && vm.controls.talk === 'held' ? 'btn_release' : 'btn_talk'));
+    // No i18n key exists for the Backspace key label. It stays the English text from index.html.
+
     if (vm.notices === null) {
       notices.hidden = true;
     } else {
       notices.hidden = false;
       setText(noticeMachine, vm.notices.machine);
-      setText(noticeRecording, vm.notices.recording);
+      setRecordingText(vm.notices.recording, vm.notices.machine);
       setText(noticeNumber, vm.notices.number);
       setText(privacyLink, vm.notices.privacyLink);
     }

@@ -87,6 +87,7 @@ export const EN: Table = {
   btn_use_number: 'Use this number',
   btn_no_number: 'I do not want to leave a number',
   btn_back: 'Back',
+  btn_backspace: 'Delete last digit',
   btn_hangup: 'Hang up',
   btn_call_again: 'Call again',
 

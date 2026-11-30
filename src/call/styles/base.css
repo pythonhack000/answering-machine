@@ -109,6 +109,65 @@ a {
   outline: none;
 }
 
+/* ---------- First-screen spacing (matches docs/design/call.html) ----------
+   machine.css and controls.css load after this file, so these rules use
+   [data-phase] and ids to win on specificity, not on order. */
+
+/* Tighter rhythm between the blocks of the phone. */
+.phone {
+  gap: 0.875rem;
+}
+
+/* The 250 px reserve is for the call screens, so the line does not jump while
+   it types. The intro has no typing, so it takes only the height of its text.
+   This removes the empty gap between the title and the notice. */
+.phone[data-phase="intro"] > .screen {
+  min-height: 0;
+}
+
+.phone[data-phase="intro"] #screen-intro {
+  display: grid;
+  gap: 0.625rem;
+}
+
+/* ONE notice box. The two notices stay two paragraphs, because both must be
+   shown before the microphone opens (privacy.md), but they share one panel. */
+#notices {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.625rem;
+  background: rgb(255 255 255 / 0.35);
+}
+
+#notices .notice {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+/* The status line is empty before a call. Do not let its reserved height and
+   the grid gap leave a hole under the notice. */
+.phone > .status:empty {
+  min-height: 0;
+  margin-block: -0.4375rem;
+}
+
+/* Chips and the Call button sit close together. */
+#controls-intro {
+  gap: 0.625rem;
+}
+
+/* 360 px phones: smaller side padding so the Call button stays wide, and the
+   intro still fits above the fold with the Call button visible. */
+@media (max-width: 23.75rem) {
+  .stage > .phone {
+    padding-inline: 1rem;
+  }
+}
+
 /* Text for screen readers only: the live regions of announce.ts (US-08.6). */
 .visually-hidden {
   position: absolute;

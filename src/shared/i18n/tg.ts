@@ -90,6 +90,7 @@ export const TG: Table = {
   btn_use_number: 'Ин рақамро истифода баред', // TODO(native review)
   btn_no_number: 'Намехоҳам рақам гузорам', // TODO(native review)
   btn_back: 'Ба қафо', // TODO(native review)
+  btn_backspace: 'Рақами охиринро нест кунед', // TODO(native review)
   btn_hangup: 'Гӯшакро гузоштан', // TODO(native review)
   btn_call_again: 'Боз занг задан', // TODO(native review)
 

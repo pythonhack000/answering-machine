@@ -37,6 +37,7 @@ export type UiKey =
   | 'btn_use_number'
   | 'btn_no_number'
   | 'btn_back'
+  | 'btn_backspace'
   | 'btn_hangup'
   | 'btn_call_again'
   | 'hold_hint'

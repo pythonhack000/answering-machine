@@ -17,7 +17,7 @@ import { createProbe } from './io/probe';
 import type { Ports } from './io/ports';
 import { createSpeechPort } from './io/speech-port';
 import type { NativeVoice, SynthLike, UtteranceLike } from './io/speech-port';
-import { firstSupported } from './model/initial';
+import type { Lang } from '../core/types';
 import { checkSupport } from './model/support';
 import { pageFromSearch } from '../shared/pages';
 import { createAnimator } from './ui/animator';
@@ -127,6 +127,13 @@ function createRecorder(stream: StreamLike, mime: string): RecorderLike {
   };
 }
 
+// The page opens in English for everyone (owner decision: the hackathon is in English). The
+// browser language is ignored. Russian and Tajik come from the chips, or from ?lang=ru|tg.
+function initialLang(search: string): Lang {
+  const value = new URLSearchParams(search).get('lang');
+  return value === 'ru' || value === 'tg' ? value : 'en';
+}
+
 function boot(): void {
   const probe = createProbe();
   const support = checkSupport(probe);
@@ -188,7 +195,7 @@ function boot(): void {
   const ports: Ports = { api, speech, sound, capture, clip, clock, dom, animator };
 
   const controller = createController(ports, {
-    pickedLang: firstSupported(navigator.languages ?? []),
+    pickedLang: initialLang(window.location.search),
     page: pageFromSearch(window.location.search),
     support,
     reducedMotion: reducedQuery.matches,

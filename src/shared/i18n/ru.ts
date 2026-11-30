@@ -87,6 +87,7 @@ export const RU: Table = {
   btn_use_number: 'Использовать этот номер', // TODO(native review)
   btn_no_number: 'Не хочу оставлять номер', // TODO(native review)
   btn_back: 'Назад', // TODO(native review)
+  btn_backspace: 'Удалить последнюю цифру', // TODO(native review)
   btn_hangup: 'Повесить трубку', // TODO(native review)
   btn_call_again: 'Позвонить снова', // TODO(native review)
 
