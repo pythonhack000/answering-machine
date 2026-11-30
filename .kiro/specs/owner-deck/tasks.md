@@ -98,7 +98,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - `dangerStateOf(kind, trackStatus)`
     - _Requirements: 6.1, 6.13_
 
-  - [ ] 3.9 D19 (test) Write `test/web/deck/view/text-safety.test.ts`
+  - [x] 3.9 D19 (test) Write `test/web/deck/view/text-safety.test.ts`
     - Example tests for `looksLikeUrlOrPhone` with URLs, phone-like text and plain text
     - _Requirements: 4.10, 16.8_
 
