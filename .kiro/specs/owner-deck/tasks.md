@@ -284,7 +284,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
   - [x] 8.15 D59 (impl) Write `src/web/deck/dom/check-message-dom.ts`
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.6, 11.7, 11.8, 11.9_
 
-  - [ ] 8.16 D60 (test) Write `test/web/deck/dom/live-poller.test.ts`
+  - [x] 8.16 D60 (test) Write `test/web/deck/dom/live-poller.test.ts`
     - Use fake timers
     - Check a 4 s interval only while a track is live, pause while the document is hidden with an immediate request on return, doubling to 30 s on failure and a reset after success, and the beep once per new live track
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 13.5_
