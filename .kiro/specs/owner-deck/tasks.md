@@ -119,7 +119,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Keep the file under 200 lines
     - _Requirements: 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.11, 4.12, 5.1, 5.2, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10, 5.11_
 
-  - [ ] 3.13 D23 (test) Write `test/web/deck/view/rule-form.property.test.ts`
+  - [x] 3.13 D23 (test) Write `test/web/deck/view/rule-form.property.test.ts`
     - **Property 10: Caller rule request body carries `snoozeFor` exactly when the rule is `not_now`**
     - Add examples for name length 1 to 60, greeting length 200, and `not_now` without a snooze choice
     - **Validates: Requirements 8.4, 8.6, 8.7, 8.15**
