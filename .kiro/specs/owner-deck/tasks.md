@@ -310,7 +310,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Link the CSS files and `main.ts`, with no inline script or style
     - _Requirements: 16.1, 16.4, 16.5, 17.3, 18.1_
 
-  - [ ] 10.2 D65 (impl) Write `src/web/deck/main.ts`
+  - [x] 10.2 D65 (impl) Write `src/web/deck/main.ts`
     - Import the CSS files, create the Api_Client, Tape_Sound and Deck_Shell, and boot the shell
     - _Requirements: 1.1, 18.1_
 
