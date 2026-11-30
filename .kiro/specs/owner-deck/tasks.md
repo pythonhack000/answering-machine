@@ -136,7 +136,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - `displayedHauntMs` (cap 600 000), `formatHauntText`, `parseFormattedSeconds`
     - _Requirements: 9.11, 9.12, 9.18, 9.19, 9.20_
 
-  - [ ] 3.17 D27 (test) Write `test/web/deck/view/ghosts.property.test.ts`
+  - [x] 3.17 D27 (test) Write `test/web/deck/view/ghosts.property.test.ts`
     - **Property 12: Ghost stack is capped, deduplicated, self-excluding and order-preserving**
     - **Validates: Requirements 10.6, 10.9**
 
