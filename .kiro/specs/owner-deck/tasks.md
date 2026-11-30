@@ -153,7 +153,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - `validateCheckText`
     - _Requirements: 11.2, 11.12_
 
-  - [ ] 3.21 D31 (test) Write `test/web/deck/view/error-map.test.ts`
+  - [x] 3.21 D31 (test) Write `test/web/deck/view/error-map.test.ts`
     - **Property 14: Every error code maps to a translated key**
     - Run it as an exhaustive loop over every `ErrorCode` plus `network` and `invalid_response`, not through fast-check
     - **Validates: Requirements 15.5, 15.8**
