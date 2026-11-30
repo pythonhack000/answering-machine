@@ -197,7 +197,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 7. Styles
-  - [ ] 7.1 D39 (impl) Write `src/web/deck/styles/tokens.css`
+  - [x] 7.1 D39 (impl) Write `src/web/deck/styles/tokens.css`
     - Colour, spacing and type tokens from `docs/design/deck.html`
     - Text contrast at least 4.5:1, Reason_Line at least 7:1
     - _Requirements: 6.6, 17.4_

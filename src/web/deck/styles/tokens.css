@@ -1,0 +1,83 @@
+/* Design tokens for the owner deck, taken from docs/design/deck.html.
+   One accent (the record LED). Everything else is plastic, paper and felt.
+   Only custom properties live here. Rules that use them are in the other style files.
+
+   Contrast, measured as WCAG relative luminance ratios:
+   - body text on plastic:            --ink on --plastic          about 10.8:1 (needs 4.5:1)
+   - secondary text on plastic:       --muted on --plastic        about 5.7:1  (needs 4.5:1)
+   - light text on the panel:         --panel-text on --panel     about 12:1   (needs 4.5:1)
+   - Reason_Line on the slip:         --reason-ink on --reason-bg about 10.2:1 (needs 7:1)
+   - white label text on SCAM Dymo:   --dymo-text-light on --dymo-scam about 6.0:1
+   - dark label text on SALES Dymo:   --dymo-text-dark on --dymo-sales about 5.5:1
+   The design file's --muted (#6d665a) is only about 3.3:1 on plastic, so the
+   text colour uses the darker --muted. */
+
+:root {
+  /* Surfaces */
+  --felt: #1e3a2f;
+  --felt-dark: #142820;
+  --plastic: #cfc7b6;
+  --plastic-hi: #e3dccd;
+  --plastic-lo: #a69e8d;
+  --panel: #2b2926;
+  --slip: #f6c9cf;
+
+  /* Text */
+  --ink: #26231f;
+  --muted: #4a443a;
+  --panel-text: #f1ece0;
+  --slip-ink: #3a1e24;
+
+  /* Reason_Line: always this pair, on every Danger_State. */
+  --reason-ink: var(--slip-ink);
+  --reason-bg: var(--slip);
+
+  /* The single accent */
+  --led: #ff3b2f;
+
+  /* Dymo labels */
+  --dymo-real: #17171a;
+  --dymo-sales: #8b8f93;
+  --dymo-scam: #c4171b;
+  --dymo-text-light: #ffffff;
+  --dymo-text-dark: #17171a;
+
+  /* Focus ring: visible on plastic, panel and felt */
+  --focus: #ffd24a;
+  --focus-width: 3px;
+
+  /* Danger: 0 is calm, 1 is possessed. Set per selected track in states.css. */
+  --danger: 0;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 40px;
+  --space-8: 64px;
+
+  /* Sizes */
+  --key-min: 48px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 22px;
+  --desk-max: 1180px;
+
+  /* Transitions */
+  --t-danger: 900ms;
+  --t-fast: 260ms;
+
+  /* Type */
+  --font-display: "Michroma", system-ui, sans-serif;
+  --font-body: "Instrument Sans", system-ui, sans-serif;
+  --font-label: "Special Elite", "Courier New", monospace;
+
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-xl: 28px;
+  --leading-body: 1.5;
+}
