@@ -48,7 +48,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
   - [x] 2.3 D07 (impl) Add English strings in `src/shared/i18n/en.ts`
     - _Requirements: 14.9_
 
-  - [ ] 2.4 D08 (impl) Add Russian strings in `src/shared/i18n/ru.ts`
+  - [x] 2.4 D08 (impl) Add Russian strings in `src/shared/i18n/ru.ts`
     - Mark each string written without a native speaker with `TODO(native review)`
     - _Requirements: 14.9_
 
