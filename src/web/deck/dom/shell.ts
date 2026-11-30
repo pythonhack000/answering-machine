@@ -823,6 +823,7 @@ export function createDeckShell(deps: DeckShellDeps): DeckShell {
       root: region('tape'),
       lang,
       formatTime,
+      now,
       onFilter: (f) => {
         void loadList(f);
       },

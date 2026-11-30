@@ -35,7 +35,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { t } from '../../../../src/shared/i18n/index';
 import type { TrackSummary } from '../../../../src/web/deck/api/types';
-import { createTapeIndex } from '../../../../src/web/deck/dom/tape-index';
+import { createTapeIndex, shortTrackTime } from '../../../../src/web/deck/dom/tape-index';
 import type { FilterKey } from '../../../../src/web/deck/view/track-filter';
 
 type WireBrief = NonNullable<TrackSummary['brief']>;
@@ -535,5 +535,51 @@ describe('Tape_Index: text from the table in every language', () => {
     expect(text(rowOf(h.root, 'a').querySelector('[data-marker="unread"]'))).toBe(
       t(lang, 'deck_marker_unread'),
     );
+  });
+});
+
+describe('shortTrackTime', () => {
+  // Dates are built with local-time constructors and read back with local getters, so the
+  // expected values hold in any time zone.
+  const NOW = new Date(2026, 10, 30, 18, 30, 0).getTime();
+
+  function two(n: number): string {
+    return String(n).padStart(2, '0');
+  }
+
+  it('gives HH:MM for a time earlier today', () => {
+    const at = new Date(2026, 10, 30, 9, 5, 0);
+    expect(shortTrackTime(at.getTime(), NOW, 'en')).toBe(`${two(at.getHours())}:${two(at.getMinutes())}`);
+    expect(shortTrackTime(at.getTime(), NOW, 'en')).toBe('09:05');
+  });
+
+  it('gives HH:MM for the same local day, at the start and the end of it', () => {
+    for (const at of [new Date(2026, 10, 30, 0, 0, 0), new Date(2026, 10, 30, 23, 59, 59)]) {
+      expect(shortTrackTime(at.getTime(), NOW, 'en')).toBe(`${two(at.getHours())}:${two(at.getMinutes())}`);
+    }
+  });
+
+  it.each(['en', 'ru', 'tg'] as const)('gives a short day and month for an older day (%s)', (lang) => {
+    const at = new Date(2026, 10, 29, 23, 59, 0);
+    const locale = { en: 'en-GB', ru: 'ru-RU', tg: 'tg-TJ' }[lang];
+    const expected = at.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+    const got = shortTrackTime(at.getTime(), NOW, lang);
+    expect(got).toBe(expected);
+    expect(got).toContain(String(at.getDate()));
+    expect(got).not.toMatch(/\d{1,2}:\d{2}/);
+  });
+
+  it('treats the day before as older even when it is less than 24 hours ago', () => {
+    const now = new Date(2026, 10, 30, 0, 10, 0).getTime();
+    const at = new Date(2026, 10, 29, 23, 50, 0);
+    expect(shortTrackTime(at.getTime(), now, 'en')).toBe(
+      at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
+    );
+  });
+
+  it('gives an empty string for an invalid timestamp', () => {
+    expect(shortTrackTime(Number.NaN, NOW, 'en')).toBe('');
+    expect(shortTrackTime(Number.POSITIVE_INFINITY, NOW, 'en')).toBe('');
+    expect(shortTrackTime(8.64e15 + 1, NOW, 'ru')).toBe('');
   });
 });

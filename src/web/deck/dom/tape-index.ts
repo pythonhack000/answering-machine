@@ -25,6 +25,9 @@ export interface TapeIndexDeps {
   readonly root: HTMLElement;
   readonly lang: Lang;
   readonly formatTime: (ms: number) => string;
+  // When given, rows show the short time ("14:02" today, "29 Nov" before). Optional so the
+  // full `formatTime` text is the fallback.
+  readonly now?: () => number;
   readonly onFilter: (key: FilterKey) => void;
   readonly onSelect: (id: string) => void;
   readonly onMore: () => void;
@@ -103,8 +106,44 @@ function dymoModifier(track: TrackSummary): string {
   }
 }
 
+const DATE_LOCALE: Readonly<Record<Lang, string>> = { en: 'en-GB', ru: 'ru-RU', tg: 'tg-TJ' };
+
+function pad2(n: number): string {
+  return n < 10 ? `0${String(n)}` : String(n);
+}
+
+function sameLocalDay(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+  );
+}
+
+// The short row time: "14:02" for a track made today, "29 Nov" for an older one, both in the
+// owner's local time zone. Pure: the clock comes in as `nowMs`, nothing is read from the
+// environment except the runtime's time zone, which is what "local" means here.
+export function shortTrackTime(ms: number, nowMs: number, lang: Lang): string {
+  const at = new Date(ms);
+  if (Number.isNaN(at.getTime())) return '';
+  if (sameLocalDay(at, new Date(nowMs))) return `${pad2(at.getHours())}:${pad2(at.getMinutes())}`;
+  return at.toLocaleDateString(DATE_LOCALE[lang], { day: 'numeric', month: 'short' });
+}
+
 export function createTapeIndex(deps: TapeIndexDeps): TapeIndex {
-  const { root, lang, formatTime, onFilter, onSelect, onMore } = deps;
+  const { root, lang, formatTime, now, onFilter, onSelect, onMore } = deps;
+
+  // The full date and time stays reachable: it is the title and the machine-readable datetime.
+  // Without `now` there is no way to tell "today", so the row shows the full text as before.
+  function timeCell(ms: number): HTMLTimeElement {
+    const el = document.createElement('time');
+    el.dataset['role'] = 'time';
+    el.className = 'track__time';
+    const full = formatTime(ms);
+    const valid = !Number.isNaN(new Date(ms).getTime());
+    if (valid) el.dateTime = new Date(ms).toISOString();
+    el.title = full;
+    setText(el, now === undefined ? full : shortTrackTime(ms, now(), lang));
+    return el;
+  }
 
   function filterKeys(active: FilterKey): HTMLElement {
     const group = document.createElement('div');
@@ -191,7 +230,7 @@ export function createTapeIndex(deps: TapeIndexDeps): TapeIndex {
       );
     }
     button.append(who);
-    button.append(span('time', formatTime(track.createdAt), 'track__time'));
+    button.append(timeCell(track.createdAt));
     return button;
   }
 

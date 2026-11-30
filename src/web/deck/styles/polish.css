@@ -1,0 +1,138 @@
+/* Visual polish layer for the owner deck, written after a review against docs/design/deck.html.
+   Loaded last. It changes layout and type only; the deck logic and the rules in the other
+   stylesheets stay as Kiro wrote them. */
+
+/* ---------- Desk: machine left, slip right, the owner's drawer below ---------- */
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 460px) minmax(0, 380px);
+  grid-auto-rows: auto;
+  column-gap: 40px;
+  row-gap: 28px;
+  align-items: start;
+  justify-content: center;
+  padding: 40px 24px 80px;
+}
+.desk > .note { grid-column: 1 / -1; margin: 0; }
+.desk > .note:empty { display: none; }
+.desk > .machine:first-of-type { grid-column: 1; grid-row: 2; }
+.desk > .slip { grid-column: 2; grid-row: 2; position: sticky; top: 24px; }
+.desk > .machine:last-of-type { grid-column: 1 / -1; grid-row: 3; }
+
+/* An empty slip (no track picked yet) is not drawn as a pink strip. */
+.slip:has(> .ghosts:only-child) { display: none; }
+.desk:has(> .slip > .ghosts:only-child) { grid-template-columns: minmax(0, 460px); }
+
+/* ---------- Keys: one main row, quiet secondary controls ---------- */
+.keys:has([data-action="name_rule"]) { gap: 14px; margin-top: 10px; justify-content: flex-end; }
+.keys:has([data-action="name_rule"]) .key {
+  min-height: 0;
+  padding: 7px 10px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  background: transparent;
+  color: var(--ink-soft, #5b524a);
+  border: 0;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  flex: 0 0 auto;
+}
+.filters { gap: 6px; padding: 10px 12px 4px; }
+.filters .key {
+  min-height: 0;
+  padding: 6px 12px;
+  font-size: 11px;
+  border-radius: 999px;
+  box-shadow: none;
+}
+.filters .key[aria-pressed="true"] { background: #2a2521; color: #f1ebdf; }
+
+/* ---------- Tape index: one line per message, like the reference ---------- */
+.track {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  text-align: left;
+}
+.track > .dymo { justify-self: start; white-space: nowrap; }
+.track__who { display: block; min-width: 0; }
+.track__who > .track__who { display: block; }
+.track [data-role="caller"] { font-weight: 700; display: inline; }
+.track [data-marker="unread"] { display: inline-block; vertical-align: middle; margin: 0 8px 2px 0; }
+.track__who > .track__who > .track__line { display: -webkit-box; }
+.track__line {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12px;
+  opacity: 0.75;
+  margin-top: 2px;
+}
+.track__time {
+  font-family: "Michroma", "Instrument Sans", sans-serif;
+  font-size: 11px;
+  opacity: 0.6;
+  white-space: nowrap;
+}
+
+/* ---------- Slip: typewriter text, like a real message pad ---------- */
+.slip,
+.slip p,
+.slip li,
+.slip dd,
+.slip span:not(.dymo) {
+  font-family: "Special Elite", "Courier New", monospace;
+}
+.slip .reason,
+.slip .reason * { font-family: "Instrument Sans", system-ui, sans-serif; }
+
+/* ---------- The owner's drawer: callers, settings and Check a message on paper ---------- */
+.desk > .machine:last-of-type {
+  max-width: 880px;
+  justify-self: center;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+  background: #ebe4d6;
+  color: #2a2521;
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.6);
+}
+.desk > .machine:last-of-type > div:empty { display: none; }
+.desk > .machine:last-of-type h2 {
+  font-family: "Special Elite", "Courier New", monospace;
+  font-size: 18px;
+  margin: 0 0 10px;
+  color: #2a2521;
+}
+.desk > .machine:last-of-type .note,
+.desk > .machine:last-of-type label,
+.desk > .machine:last-of-type p { color: #3a332d; font-size: 13px; }
+.settings__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; }
+.settings__control,
+.desk > .machine:last-of-type input[type="text"],
+.desk > .machine:last-of-type input[type="time"],
+.desk > .machine:last-of-type textarea,
+.desk > .machine:last-of-type select {
+  font: 13px "Instrument Sans", system-ui, sans-serif;
+  background: #f7f2e8;
+  border: 1px solid rgb(0 0 0 / 0.2);
+  border-radius: 8px;
+  padding: 7px 9px;
+  color: #2a2521;
+}
+.desk > .machine:last-of-type textarea { width: 100%; min-height: 110px; resize: vertical; }
+
+/* ---------- Phones: one column ---------- */
+@media (max-width: 900px) {
+  .desk { grid-template-columns: minmax(0, 1fr); padding: 16px 12px 60px; }
+  .desk > .machine:first-of-type,
+  .desk > .slip,
+  .desk > .machine:last-of-type { grid-column: 1; grid-row: auto; position: static; }
+}
