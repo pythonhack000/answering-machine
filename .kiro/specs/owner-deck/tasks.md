@@ -261,7 +261,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Render a `SlipView` and decide nothing on its own
     - _Requirements: 4.1, 4.7, 4.8, 4.9, 4.10, 4.13, 5.2, 5.3, 5.4, 5.5, 9.6, 9.7, 9.8, 9.9_
 
-  - [ ] 8.10 D54 (test) Write `test/web/deck/dom/rule-form-dom.test.ts`
+  - [x] 8.10 D54 (test) Write `test/web/deck/dom/rule-form-dom.test.ts`
     - Check the five rules with help text, the snooze choices that appear only for `not_now`, the live greeting count, field errors that block the request, the Callers panel, and the "Snooze ended" display
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.7, 8.9, 8.12, 8.14_
 
