@@ -296,7 +296,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Check that a 401 from any call clears all track data and shows the PIN gate, the network error line while data stays on screen, delete confirmation and next-track selection, mark-as-read rollback, a 429 that is not retried before `Retry-After`, `speechSynthesis` missing shows lines as text, and the Skip wrap-around
     - _Requirements: 1.8, 3.2, 3.4, 3.5, 3.6, 3.7, 3.9, 12.7, 12.9, 15.3, 15.7, 16.7_
 
-  - [ ] 8.19 D63 (impl) Write `src/web/deck/dom/shell.ts`
+  - [x] 8.19 D63 (impl) Write `src/web/deck/dom/shell.ts`
     - Composition root with one `AppState`, a response wrapper that handles 401 once, `data-state` on the body, play, skip and erase keys, the sound key, `document.documentElement.lang`, and the `aria-live` announcements
     - Call the view functions on every render and decide nothing itself
     - _Requirements: 1.1, 1.8, 3.2, 3.3, 3.5, 3.6, 3.7, 6.1, 9.5, 9.14, 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.8, 12.9, 13.3, 13.4, 13.6, 14.1, 17.6, 17.7_
