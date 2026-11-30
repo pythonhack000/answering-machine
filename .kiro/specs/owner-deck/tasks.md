@@ -149,7 +149,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Add examples for empty, whitespace only, 4000 and 4001 characters
     - **Validates: Requirements 11.2, 11.12**
 
-  - [ ] 3.20 D30 (impl) Write `src/web/deck/view/check-message.ts`
+  - [x] 3.20 D30 (impl) Write `src/web/deck/view/check-message.ts`
     - `validateCheckText`
     - _Requirements: 11.2, 11.12_
 
