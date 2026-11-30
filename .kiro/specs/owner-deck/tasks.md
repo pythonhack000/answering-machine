@@ -292,7 +292,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
   - [x] 8.17 D61 (impl) Write `src/web/deck/dom/live-poller.ts`
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.13_
 
-  - [ ] 8.18 D62 (test) Write `test/web/deck/dom/shell.test.ts`
+  - [x] 8.18 D62 (test) Write `test/web/deck/dom/shell.test.ts`
     - Check that a 401 from any call clears all track data and shows the PIN gate, the network error line while data stays on screen, delete confirmation and next-track selection, mark-as-read rollback, a 429 that is not retried before `Retry-After`, `speechSynthesis` missing shows lines as text, and the Skip wrap-around
     - _Requirements: 1.8, 3.2, 3.4, 3.5, 3.6, 3.7, 3.9, 12.7, 12.9, 15.3, 15.7, 16.7_
 
