@@ -239,7 +239,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Move focus to the Slip heading only when the owner selected the Track
     - _Requirements: 4.13, 17.1_
 
-  - [ ] 8.4 D48 (test) Write `test/web/deck/dom/pin-gate.test.ts`
+  - [x] 8.4 D48 (test) Write `test/web/deck/dom/pin-gate.test.ts`
     - Check that no data is rendered while gated, the fixed 401 message, the 429 wait with the submit disabled, 6 to 12 digit validation before any request, `type="password"`, and that the input is cleared after every submit
     - _Requirements: 1.2, 1.4, 1.5, 1.6, 1.7, 1.10_
 
