@@ -305,7 +305,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 10. Wiring
-  - [ ] 10.1 D64 (impl) Write `src/web/deck/deck.html`
+  - [x] 10.1 D64 (impl) Write `src/web/deck/deck.html`
     - Markup shape and class names from `docs/design/deck.html`, with `<meta name="referrer" content="no-referrer">` and `<meta name="robots" content="noindex">`
     - Link the CSS files and `main.ts`, with no inline script or style
     - _Requirements: 16.1, 16.4, 16.5, 17.3, 18.1_

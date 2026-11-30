@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <title>Answering machine: deck</title>
+    <!--
+      Entry page of the owner deck (Requirements 16.1, 16.4, 16.5, 17.3, 18.1). No inline script or
+      style, no third-party host. The fonts are declared in base.css and come from the build.
+      The markup shape and class names follow docs/design/deck.html. The Deck_Shell fills #deck
+      at run time (the PIN gate first, then the machine, the tape index and the slip), and writes
+      only textContent and attributes. The page is empty until main.ts runs.
+    -->
+    <link rel="stylesheet" href="./styles/tokens.css" />
+    <link rel="stylesheet" href="./styles/base.css" />
+    <link rel="stylesheet" href="./styles/machine.css" />
+    <link rel="stylesheet" href="./styles/slip.css" />
+    <link rel="stylesheet" href="./styles/states.css" />
+    <link rel="stylesheet" href="./styles/motion.css" />
+    <script type="module" src="./main.ts"></script>
+  </head>
+  <body data-state="real">
+    <!-- The shell is the owner of this element and replaces its children. -->
+    <main class="desk" id="deck"></main>
+  </body>
+</html>
