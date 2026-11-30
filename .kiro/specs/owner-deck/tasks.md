@@ -202,7 +202,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Text contrast at least 4.5:1, Reason_Line at least 7:1
     - _Requirements: 6.6, 17.4_
 
-  - [ ] 7.2 D40 (impl) Write `src/web/deck/styles/base.css`
+  - [x] 7.2 D40 (impl) Write `src/web/deck/styles/base.css`
     - Reset, layout, `@font-face` for Michroma, Instrument Sans and Special Elite from `../fonts/`
     - Keys at least 48 by 48 px, focus ring at least 3 px, no horizontal scroll at 320 px
     - _Requirements: 6.12, 17.1, 17.2, 17.5_

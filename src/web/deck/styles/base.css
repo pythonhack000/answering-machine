@@ -1,0 +1,193 @@
+/* Reset, layout and fonts for the owner deck.
+   Every url() is same-origin (Requirement 6.12): the owner's browser asks no
+   third-party host for a font. The WOFF2 files are binary assets in ../fonts/.
+   Each font stack in tokens.css ends in a system face, so a glyph a face lacks
+   is drawn locally and never fetched from elsewhere. */
+
+@font-face {
+  font-family: "Michroma";
+  src: url("../fonts/michroma.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* One variable file covers the weights the deck uses (400 to 700). */
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../fonts/instrument-sans.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Special Elite";
+  src: url("../fonts/special-elite.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body,
+h1,
+h2,
+h3,
+h4,
+p,
+figure,
+blockquote,
+dl,
+dd,
+ul,
+ol {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+body {
+  min-height: 100vh;
+  /* A 320 px viewport must never scroll sideways (Requirement 17.5). */
+  overflow-x: hidden;
+  background: var(--felt);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
+}
+
+img,
+svg,
+canvas,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+/* Long caller text (names, links, unbroken strings) wraps instead of widening the page. */
+p,
+li,
+dd,
+dt,
+h1,
+h2,
+h3,
+h4,
+button,
+a,
+span,
+label {
+  overflow-wrap: anywhere;
+}
+
+pre,
+textarea {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+a {
+  color: inherit;
+}
+
+/* Form controls take the page type, not the browser default. */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  max-width: 100%;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+/* Keys: every control is at least 48 by 48 px (Requirement 17.2). */
+button,
+[role="button"],
+a.key,
+.key,
+input:not([type="checkbox"]):not([type="radio"]),
+select {
+  min-height: var(--key-min);
+  min-width: var(--key-min);
+}
+
+textarea {
+  min-height: calc(var(--key-min) * 2);
+}
+
+/* Checkboxes and radios keep their size but get a 48 px hit area through the label. */
+label:has(> input[type="checkbox"]),
+label:has(> input[type="radio"]) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--key-min);
+}
+
+/* Focus ring: at least 3 px, on every key and track (Requirement 17.1).
+   The outline sits outside the box so it shows on plastic, panel and felt. */
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Programmatic focus on the Slip heading (Requirement 4.13) shows the same ring. */
+[tabindex="-1"]:focus {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Layout */
+.desk {
+  width: 100%;
+  max-width: var(--desk-max);
+  margin-inline: auto;
+  padding: var(--space-4);
+}
+
+/* Text that is only for screen readers (stamp text, counter names). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
