@@ -1,0 +1,19 @@
+/* Colour tokens of the call page. Same values as docs/design/call.html, so the
+   caller and the owner see one machine. Tokens only: no rules, no motion. */
+:root {
+  --felt: #1e3a2f;
+  --plastic: #cfc7b6;
+  --plastic-hi: #e3dccd;
+  --plastic-lo: #a69e8d;
+  --panel: #2b2926;
+  --ink: #26231f;
+  /* Darkened from #6d665a of the design reference: about 5.6:1 on the plastic
+     (design 12, US-21.2). */
+  --muted: #5a5348;
+  --paper: #f4efe3;
+  --led: #ff3b2f;
+  /* LED unlit, as the idle .led background in call.html. */
+  --led-off: #5a1a16;
+  /* data-led="dim": solid dark red, the reduced-motion form of blink (design 12). */
+  --led-dim: #8a2a22;
+}
