@@ -85,7 +85,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Add examples for `formatCounterDigits` such as 0, 7, 999 and 1200
     - **Validates: Requirements 3.1, 3.10**
 
-  - [ ] 3.6 D16 (impl) Write `src/web/deck/view/unread-count.ts`
+  - [x] 3.6 D16 (impl) Write `src/web/deck/view/unread-count.ts`
     - `unreadCount`, `formatCounterDigits`
     - _Requirements: 3.1, 3.10_
 

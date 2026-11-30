@@ -9,9 +9,11 @@
 - **Tests:** Vitest for unit tests, fast-check for property tests.
 - **Backend:** one Cloudflare Worker. It serves the built static assets (Workers static assets) and the API under `/api/*`. No second service, no separate Pages project.
 - **AI:** Workers AI through the `AI` binding. There is no API key and no secret to manage.
-  - LLM: `@cf/meta/llama-3.1-8b-instruct`
+  - LLM: `@cf/meta/llama-3.3-70b-instruct-fp8-fast`
   - Speech to text: `@cf/openai/whisper-large-v3-turbo`
-  - Both were verified on 2026-11-29 on this Free account: the LLM returns chat completions (it classified a fake bank call as SCAM in JSON) and Whisper transcribes Russian with language detection. Neither returns 403. Do not switch models without repeating that check on the Free plan.
+  - The LLM was checked live on 2026-11-30 through the AI binding (`scripts/smoke-ai.ts` and a probe): it returns chat completions in about 1.5 s, classified a fake bank call as SCAM, and gave the best Russian of the candidates. Whisper was verified on 2026-11-29 and transcribes Russian with language detection. Neither returns 403. Do not switch models without repeating that check on the Free plan.
+  - Why not the earlier model: `@cf/meta/llama-3.1-8b-instruct` now fails with `5028: @cf/meta/infire-llama-3.1-8b-instruct was deprecated on 2026-05-30`. Other candidates that worked on 2026-11-30: `@cf/meta/llama-3.1-8b-instruct-fast` (0.4 s, but it called a fake bank call SALES) and `@cf/meta/llama-3.2-3b-instruct` (0.3 s, SCAM). The owner picked the 70B model.
+  - Neuron rates for the LLM (approximate, **check them against the Cloudflare dashboard and the Workers AI pricing page before relying on them**): about 26,668 Neurons per million input tokens and 204,805 per million output tokens (USD 0.293 and 2.253 per million, at USD 0.011 per 1,000 Neurons). Output tokens cost about 8 times input tokens, so keep prompts short and `max_tokens` low. This model uses far more Neurons per call than the 8B model did, so the 10,000 Neurons/day budget is tighter. Whisper has its own rate.
 - **Storage:** Cloudflare D1, message rows only. Transcripts are text. No audio is stored anywhere (no R2, no KV blobs, no D1 blobs). Audio lives in memory for the length of one request.
 - **Browser APIs:** `speechSynthesis` for the machine voice, `MediaRecorder` for caller audio. Web Speech recognition is a Chrome-only fallback, never the main path.
 - **Sounds:** Web Audio synthesis, as in `docs/design/tape-sound.js`. Port it to a typed module. No audio files ship. The one pre-recorded clip is the owner's Tajik greeting, recorded in the deck by the owner, and it follows the audio rule below.
@@ -89,7 +91,7 @@ Every pure function gets example tests. Each of the following also gets a fast-c
 - Per-IP limits are the only abuse control that costs nothing, so they go in before the AI call, not after it.
 - The state machine and the Worker both enforce the 60 s and 4 turn caps. The server cap is the real one. The client cap is for UX.
 - The Haunt timer is measured by the Worker from stored timestamps, not by the client clock.
-- Estimate Neuron cost per call and keep a comment next to each AI call with the numbers, so the daily budget stays visible.
+- Estimate Neuron cost per call and keep a comment next to each AI call with the numbers, so the daily budget stays visible. Compute LLM cost from the rates in the Stack section (input and output tokens priced separately), and note in the comment that the rates must be checked against the dashboard.
 
 ## Browser rules
 
