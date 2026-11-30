@@ -246,7 +246,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
   - [x] 8.5 D49 (impl) Write `src/web/deck/dom/pin-gate.ts`
     - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6, 1.7_
 
-  - [ ] 8.6 D50 (test) Write `test/web/deck/dom/tape-index.test.ts`
+  - [x] 8.6 D50 (test) Write `test/web/deck/dom/tape-index.test.ts`
     - Check the filter keys with `aria-pressed`, Live, Sorting, unread and haunted markers with text, the empty state, the "More tape" key, Dymo label text, `aria-busy` while loading, ghost stack and "Call {n}" text, repeat-count line, and one `<button>` per track
     - _Requirements: 2.1, 2.2, 2.4, 2.7, 2.8, 2.9, 2.10, 2.11, 2.12, 8.13, 9.15, 10.1, 10.4, 10.5, 15.6, 17.8_
 
