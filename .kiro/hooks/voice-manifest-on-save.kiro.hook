@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "name": "Check voice manifest on save",
+  "description": "A changed spoken line needs a new pre-rendered MP3. When an i18n table in src/shared/i18n/ is saved, this lists every fixed line with no file in public/voice/ and every manifest hash with no file. Run tools/prerender-voice.ts to render what is missing.",
+  "version": "1",
+  "when": { "type": "fileEdited", "patterns": ["src/shared/i18n/*.ts"] },
+  "then": { "type": "runCommand", "command": "npx vite-node tools/check-voice-manifest.ts" }
+}

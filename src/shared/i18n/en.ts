@@ -60,7 +60,7 @@ export const EN: Table = {
   page_page100_sub:
     'Leave a message for the teletext station: a correction, an idea for a page, or something you saw on 666.',
   page_page100_greeting:
-    "Page 100, station line. The transmitter is unattended. Who's calling, and what did you see?",
+    "Page one hundred station line. The transmitter is unattended. Who's calling, and what did you see?",
   page_page100_ended_sub: 'The station has your message.',
 
   // Notices, shown before the microphone opens (privacy.md section 1).

@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "name": "Run unit tests on save",
+  "description": "Runs Vitest on the changed area when a TypeScript file under src/ or test/ is saved.",
+  "version": "1",
+  "when": { "type": "fileEdited", "patterns": ["src/**/*.ts", "test/**/*.ts"] },
+  "then": { "type": "runCommand", "command": "npx vitest run --changed" }
+}

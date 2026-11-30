@@ -69,7 +69,7 @@ const NUMBER = '+992900000000';
 
 // Invented identifiers. None of them is a credential. Each is distinctive enough that a
 // substring match can only be a real leak.
-const OWNER_PIN = '739415';
+const OWNER_PIN = '739415'; // check-secrets: test fixture
 const OWNER_IP = '198.51.100.52';
 const CALLER_IPS = ['203.0.113.51', '203.0.113.52', '203.0.113.53', '203.0.113.54', '203.0.113.55', '203.0.113.56'] as const;
 const DEVICE_IDS = [

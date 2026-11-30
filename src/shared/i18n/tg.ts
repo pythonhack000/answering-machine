@@ -13,16 +13,16 @@ import type { Table } from './keys';
 
 export const TG: Table = {
   // Template lines (voice.md "Template lines").
-  greeting: 'Салом. Шумо ба автоҷавобдиҳанда занг задед. Кӣ занг мезанад ва дар бораи чӣ?', // TODO(native review)
+  greeting: 'Салом. Шумо ба автоҷавобдиҳанда занг задед. Шумо кистед ва барои чӣ занг задед?',
   didnt_catch: 'Ман нашунидам. Лутфан, такрор кунед.', // TODO(native review)
   ask_who: 'Лутфан, кӣ занг мезанад?', // TODO(native review)
-  ask_reason: 'Дар бораи чӣ? Бо якчанд калима.', // TODO(native review)
+  ask_reason: 'Масъала дар бораи чист? Мухтасар бигӯед.',
   ask_more: 'Боз чизе мехоҳед расонам?', // TODO(native review)
-  ask_number: 'Соҳиб ба кадом рақам ба шумо занг зада метавонад?', // TODO(native review)
+  ask_number: 'Соҳиб ба кадом рақам занг занад?',
   readback: 'Ман шунидам: {digits}. Дуруст аст?', // TODO(native review)
   readback_retry: 'Бубахшед. Лутфан, рақамро боз бигӯед ё нависед.', // TODO(native review)
-  closing: 'Паём сабт шуд. Хайр.', // TODO(native review)
-  not_secrets: 'Лутфан, инро ба ман нагӯед. Ба ман ин лозим нест.', // TODO(native review)
+  closing: 'Паём сабт шуд. Хуш бошед.',
+  not_secrets: 'Лутфан, инро нагӯед. Ин ба ман лозим нест.',
   i_am_machine: 'Ман автоҷавобдиҳандаи худкор ҳастам.', // TODO(native review)
   cant_answer: 'Ман ба ин ҷавоб дода наметавонам. Саволи шуморо мерасонам.', // TODO(native review)
   emergency:
@@ -30,7 +30,7 @@ export const TG: Table = {
   snoozed: 'Ӯ ҳоло гап зада наметавонад. Ман мерасонам.', // TODO(native review)
   heard_before: 'Ман ин овозро пештар шунида будам.', // TODO(native review)
   haunt_drop: 'Бубахшед, лента лағжид. Аз сар мегирем. Дар бораи чӣ занг задед?', // TODO(native review)
-  haunt_end: 'Лента тамом шуд. Хайр.', // TODO(native review)
+  haunt_end: 'Лента тамом шуд. Хуш бошед.',
   out_of_tape: 'Лентаи имрӯза тамом шуд. Лутфан, пагоҳ боз занг занед.', // TODO(native review)
   not_taking_calls: 'Ин хат занг қабул намекунад.', // TODO(native review)
 
@@ -42,9 +42,9 @@ export const TG: Table = {
   stall_3: 'Дар ҷои шумо борон меборад?', // TODO(native review)
   stall_4: 'Шумо медонед, ғалтакро чӣ тавр таъмир мекунанд?', // TODO(native review)
   stall_5: 'Лента боз ҳамон садоро баровард.', // TODO(native review)
-  stall_6: 'Бубахшед, аввалашро гум кардам. Шумо кӣ будед гуфтед?', // TODO(native review)
+  stall_6: 'Бубахшед, аввалашро гум кардам. Шумо кистед гуфтед?',
   stall_7: 'Шунидед, касе нафас кашид? Не? А, ин танҳо автоҷавобдиҳанда аст.', // TODO(native review)
-  stall_8: 'Як лаҳза. Ба гумонам, он дар лентаи дигар буд.', // TODO(native review)
+  stall_8: 'Як лаҳза. Гумон мекунам, он дар лентаи дигар буд.',
   stall_9: 'Бубахшед, чӣ гуфтед? Лента лағжида истодааст.', // TODO(native review)
   stall_10: 'Лутфан, боз як бор бигӯед. Ғалтак имрӯз хеле суст аст.', // TODO(native review)
   stall_11: 'Интизор шавед. Лентаи дурустро меёбам.', // TODO(native review)
@@ -55,24 +55,24 @@ export const TG: Table = {
   page_default_title: 'Шумо ба автоҷавобдиҳанда занг задед.', // TODO(native review)
   page_default_sub:
     'Автоҷавобдиҳанда ҷавоб медиҳад, якчанд савол мекунад ва гапи шуморо барои соҳиб менависад.', // TODO(native review)
-  page_default_greeting: 'Салом. Шумо ба автоҷавобдиҳанда занг задед. Кӣ занг мезанад ва дар бораи чӣ?', // TODO(native review)
+  page_default_greeting: 'Салом. Шумо ба автоҷавобдиҳанда занг задед. Шумо кистед ва барои чӣ занг задед?',
   page_default_ended_sub: 'Паёми шумо назди соҳиб аст.', // TODO(native review)
 
   page_page100_tape: 'Саҳифаи сад: хати стансия', // TODO(native review)
   page_page100_title: 'Шумо ба хати стансияи Саҳифаи сад занг задед.', // TODO(native review)
   page_page100_sub:
-    'Барои стансияи телетекст паём гузоред: ислоҳ, фикр барои саҳифа ё чизе, ки дидед.', // TODO(native review)
+    'Барои стансияи телетекст паём гузоред: ислоҳ, ғоя барои саҳифа ё чизе, ки дидед.',
   page_page100_greeting:
-    'Саҳифаи сад, хати стансия. Фиристанда бе нигаҳбон кор мекунад. Кӣ занг мезанад ва чӣ дидед?', // TODO(native review)
+    'Саҳифаи сад, хати стансия. Фиристанда бе нигаҳбон кор мекунад. Шумо кистед ва чиро дидед?',
   page_page100_ended_sub: 'Паёми шумо назди стансия аст.', // TODO(native review)
 
   // Notices, shown before the microphone opens (privacy.md section 1).
   notice_machine: 'Шумо бо автоҷавобдиҳандаи худкор гап мезанед.', // TODO(native review)
   notice:
     'Шумо бо автоҷавобдиҳандаи худкор гап мезанед. Гапи шумо барои соҳиб ҳамчун матн нигоҳ дошта мешавад. Садо нигоҳ дошта намешавад.', // TODO(native review)
-  notice_number: 'Агар рақами занг задан гузоред, соҳиб метавонад онро нигоҳ дорад.', // TODO(native review)
+  notice_number: 'Агар рақами тамос гузоред, соҳиб онро нигоҳ дошта метавонад.',
   tajik_note:
-    'Овози тоҷикӣ нест. Салом аз пеш сабт шудааст. Саволҳо ҳамчун матн менамоянд ва овози русӣ онҳоро мехонад.', // TODO(native review)
+    'Овози тоҷикӣ нест. Салом аз пеш сабт шудааст. Саволҳо ҳамчун матн нишон дода мешаванд ва овози русӣ онҳоро мехонад.',
   no_voice:
     'Дар ин дастгоҳ барои ин забон овоз нест. Гапҳои автоҷавобдиҳанда ҳамчун матн нишон дода мешаванд.', // TODO(native review)
   cant_record:
@@ -96,11 +96,11 @@ export const TG: Table = {
 
   // Hints, errors and end screens.
   hold_hint: 'Тугмаро нигоҳ доред ва гап занед. Баъд раҳо кунед.', // TODO(native review)
-  send_failed: 'Нарафт. Лутфан, тугмаро нигоҳ доред ва боз бигӯед.', // TODO(native review)
+  send_failed: 'Фиристода нашуд. Лутфан, тугмаро нигоҳ доред ва боз бигӯед.',
   number_invalid: 'Ин ба рақами телефон монанд нест. Лутфан, санҷед ва боз кӯшиш кунед.', // TODO(native review)
   number_noted: 'Қабул шуд.', // TODO(native review)
   unavailable: 'Автоҷавобдиҳанда ҳоло ҷавоб намедиҳад. Лутфан, баъдтар кӯшиш кунед.', // TODO(native review)
-  too_many_calls: 'Аз ин пайваст хеле зиёд занг шуд. Лутфан, баъдтар кӯшиш кунед.', // TODO(native review)
+  too_many_calls: 'Аз ин пайвастшавӣ хеле зиёд занг шуд. Лутфан, баъдтар кӯшиш кунед.',
   line_dropped: 'Хат катъ шуд. Лутфан, боз занг занед.', // TODO(native review)
   hung_up: 'Занг тамом шуд.', // TODO(native review)
   ended_sub: 'Паёми шумо назди соҳиб аст.', // TODO(native review)
@@ -121,7 +121,7 @@ export const TG: Table = {
   // СС:ДД (соат:дақиқа).
 
   // PIN gate (R1). The wrong-PIN line does not say whether the link or the PIN was wrong.
-  deck_pin_title: 'Рамзи ПИН-ро ворид кунед', // TODO(native review)
+  deck_pin_title: 'ПИН-ро ворид кунед',
   deck_pin_label: 'ПИН', // TODO(native review)
   deck_pin_submit: 'Кушодани пулт', // TODO(native review)
   deck_pin_invalid: 'ПИН аз 6 то 12 рақам иборат аст.', // TODO(native review)
@@ -151,7 +151,7 @@ export const TG: Table = {
   deck_unknown_caller: 'Занганда ношинос', // TODO(native review)
   deck_heard_name: 'аз гуфтаи занганда', // TODO(native review)
   deck_call_n: 'Занги {n}', // TODO(native review)
-  deck_repeat_busy: '{name} дар вақти банд буданатон {n} бор занг зад', // TODO(native review)
+  deck_repeat_busy: 'Ҳангоми банд будани шумо {name} {n} бор занг зад',
   deck_ghost_label: 'Занги пештара аз ҳамин дастгоҳ, {time}', // TODO(native review)
   deck_counter_label: 'Паёмҳои нахондашуда: {count}', // TODO(native review)
 
@@ -192,7 +192,7 @@ export const TG: Table = {
   deck_call_back: 'Занг задан', // TODO(native review)
   deck_copy_number: 'Нусха гирифтани рақам', // TODO(native review)
   deck_copied: 'Рақам нусха шуд.', // TODO(native review)
-  deck_copy_manual: 'Нусха нашуд. Рақам људо шудааст, онро бо даст нусха гиред.', // TODO(native review)
+  deck_copy_manual: 'Нусха нашуд. Рақам интихоб шудааст, онро бо даст нусха гиред.',
   deck_block_caller: 'Манъ кардани занганда', // TODO(native review)
   deck_name_and_rule: 'Ном ва қоида', // TODO(native review)
 
@@ -208,7 +208,7 @@ export const TG: Table = {
   deck_haunt_requested: 'Дархост фиристода шуд', // TODO(native review)
   deck_haunt_stop: 'Қатъ кардан', // TODO(native review)
   deck_haunt_stop_requested: 'Дархости қатъ фиристода шуд', // TODO(native review)
-  deck_haunt_counter: 'Шумо аз қаллоб {time} вақт гирифтед', // TODO(native review)
+  deck_haunt_counter: 'Шумо {time} вақти қаллобро сарф кардед',
   deck_haunt_line: 'Автоҷавобдиҳанда зангандаро {time} нигоҳ дошт.', // TODO(native review)
   deck_haunt_claimed_real: 'Занганда гуфт, ки воқеӣ аст, дар ҳоле ки саргардон карда мешуд', // TODO(native review)
   deck_call_ended: 'Занг аллакай тамом шудааст', // TODO(native review)
@@ -279,7 +279,7 @@ export const TG: Table = {
 
   // Check a message (R11).
   deck_check_title: 'Санҷидани паём', // TODO(native review)
-  deck_check_label: 'Паёми СМС ё паёмрасонро гузоред', // TODO(native review)
+  deck_check_label: 'Паёми СМС ё паёми мессенҷерро гузоред',
   deck_check_count: '{count} аз {max}', // TODO(native review)
   deck_check_button: 'Санҷидан', // TODO(native review)
   deck_check_pending: 'Месанҷам.', // TODO(native review)
