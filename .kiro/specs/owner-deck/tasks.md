@@ -144,7 +144,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - `ghostStack(ghostIds, selfId, loadedIds)`
     - _Requirements: 10.1, 10.6, 10.9_
 
-  - [ ] 3.19 D29 (test) Write `test/web/deck/view/check-message.property.test.ts`
+  - [x] 3.19 D29 (test) Write `test/web/deck/view/check-message.property.test.ts`
     - **Property 13: Check-message text validation is total and bounded**
     - Add examples for empty, whitespace only, 4000 and 4001 characters
     - **Validates: Requirements 11.2, 11.12**
