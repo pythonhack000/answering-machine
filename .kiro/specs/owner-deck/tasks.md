@@ -273,7 +273,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Check `HH:MM` and time zone validation, the read-only retention text, the quiet-hours and Haunt notes, and that a 400 keeps the form values
     - _Requirements: 14.2, 14.4, 14.5, 14.6, 14.7, 14.8_
 
-  - [ ] 8.13 D57 (impl) Write `src/web/deck/dom/settings-dom.ts`
+  - [x] 8.13 D57 (impl) Write `src/web/deck/dom/settings-dom.ts`
     - Settings panel, including "Erase all tapes" with typed confirmation
     - _Requirements: 3.8, 14.2, 14.3, 14.4, 14.5, 14.6, 14.7, 14.8_
 
