@@ -188,7 +188,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - No context is created before the first gesture, every function is a no-op when `AudioContext` is `undefined`, and `startHiss(true)` starts the possessed drone
     - _Requirements: 13.2, 13.7, 13.8_
 
-  - [ ] 5.2 D38 (impl) Write `src/web/deck/sound/tape-sound.ts`
+  - [x] 5.2 D38 (impl) Write `src/web/deck/sound/tape-sound.ts`
     - Typed port of `docs/design/tape-sound.js`: `createTapeSound(window)` with `clunk`, `beep`, `startHiss`, `stopHiss` and `say`
     - No audio file
     - _Requirements: 13.1, 13.2, 13.7, 13.8, 12.4_
