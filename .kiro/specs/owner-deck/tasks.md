@@ -314,7 +314,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Import the CSS files, create the Api_Client, Tape_Sound and Deck_Shell, and boot the shell
     - _Requirements: 1.1, 18.1_
 
-  - [ ] 10.3 D66 (impl) Add the deck entry page to `vite.config.ts`
+  - [x] 10.3 D66 (impl) Add the deck entry page to `vite.config.ts`
     - Add `src/web/deck/deck.html` as its own entry
     - Make sure the build adds no third-party host
     - _Requirements: 18.1, 6.12_
