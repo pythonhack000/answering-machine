@@ -147,8 +147,8 @@ describe('AudioContext unavailable (13.7)', () => {
       sound.startHiss(false);
       sound.startHiss(true);
       sound.stopHiss();
-      sound.say('hello', { possessed: true, lang: 'en-US' });
-      sound.say('hello', {});
+      sound.playScript([{ text: 'hello', lang: 'en-US', role: 'machine' }], { possessed: true, onDone: () => {} });
+      sound.stopScript();
     }).not.toThrow();
   });
 });
@@ -210,5 +210,241 @@ describe('no audio file (13.8)', () => {
     if (ctx === undefined) throw new Error('context expected');
     expect(ctx.nodes.some((n) => n.kind === 'osc')).toBe(true);
     expect(ctx.nodes.some((n) => n.kind === 'bufsrc')).toBe(true);
+  });
+});
+
+// playScript. A fake speechSynthesis that records calls and lets the test fire events by hand.
+
+class FakeUtterance {
+  lang = '';
+  rate = 1;
+  pitch = 1;
+  voice: FakeVoice | null = null;
+  onstart: (() => void) | null = null;
+  onend: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+
+  constructor(readonly text: string) {}
+}
+
+interface FakeVoice {
+  readonly name: string;
+  readonly lang: string;
+  readonly localService: boolean;
+  readonly default: boolean;
+}
+
+function voice(name: string, lang = 'en-US'): FakeVoice {
+  return { name, lang, localService: true, default: false };
+}
+
+class FakeSynth {
+  cancels = 0;
+  readonly spoken: FakeUtterance[] = [];
+
+  constructor(private readonly voices: readonly FakeVoice[]) {}
+
+  getVoices(): FakeVoice[] {
+    return [...this.voices];
+  }
+
+  cancel(): void {
+    this.cancels += 1;
+  }
+
+  speak(u: FakeUtterance): void {
+    this.spoken.push(u);
+  }
+
+  last(): FakeUtterance {
+    const u = this.spoken[this.spoken.length - 1];
+    if (u === undefined) throw new Error('nothing spoken yet');
+    return u;
+  }
+
+  /** Engine speaks the latest utterance normally. */
+  finish(): void {
+    const u = this.last();
+    u.onstart?.();
+    u.onend?.();
+  }
+
+  /** Engine ends the latest utterance without ever starting it. */
+  endSilently(): void {
+    this.last().onend?.();
+  }
+}
+
+const SAMANTHA = voice('Samantha');
+const DANIEL = voice('Daniel');
+
+function scriptRig(voices: readonly FakeVoice[] = [DANIEL, SAMANTHA]): {
+  synth: FakeSynth;
+  sound: ReturnType<typeof createTapeSound>;
+} {
+  const synth = new FakeSynth(voices);
+  const win = {
+    speechSynthesis: synth,
+    SpeechSynthesisUtterance: FakeUtterance,
+  } as unknown as Parameters<typeof createTapeSound>[0];
+  return { synth, sound: createTapeSound(win) };
+}
+
+const SCRIPT = [
+  { text: 'Hello. Who is calling?', lang: 'en-US', role: 'machine' },
+  { text: 'My name is Aziz.', lang: 'en-US', role: 'caller' },
+  { text: 'What is it about?', lang: 'en-US', role: 'machine' },
+  { text: 'The car listing.', lang: 'en-US', role: 'caller' },
+] as const;
+
+describe('playScript', () => {
+  it('cancels once per script, not once per line', () => {
+    const { synth, sound } = scriptRig();
+    sound.playScript(SCRIPT, { onDone: () => {} });
+    expect(synth.cancels).toBe(1);
+    for (let i = 0; i < SCRIPT.length; i += 1) synth.finish();
+    expect(synth.cancels).toBe(1);
+  });
+
+  it('cancels again for a second script, once', () => {
+    const { synth, sound } = scriptRig();
+    sound.playScript(SCRIPT, { onDone: () => {} });
+    sound.playScript(SCRIPT, { onDone: () => {} });
+    expect(synth.cancels).toBe(2);
+  });
+
+  it('does not cancel when a retry happens', () => {
+    const { synth, sound } = scriptRig();
+    sound.playScript(SCRIPT.slice(0, 1), { onDone: () => {} });
+    synth.endSilently();
+    expect(synth.spoken).toHaveLength(2);
+    expect(synth.cancels).toBe(1);
+  });
+
+  it('speaks every line in order, each after the previous one ends', () => {
+    const { synth, sound } = scriptRig();
+    sound.playScript(SCRIPT, { onDone: () => {} });
+    expect(synth.spoken.map((u) => u.text)).toEqual([SCRIPT[0].text]);
+    for (let i = 0; i < SCRIPT.length; i += 1) synth.finish();
+    expect(synth.spoken.map((u) => u.text)).toEqual(SCRIPT.map((l) => l.text));
+  });
+
+  it('skips blank lines and keeps the order of the rest', () => {
+    const { synth, sound } = scriptRig();
+    sound.playScript(
+      [
+        { text: 'One.', lang: 'en-US', role: 'machine' },
+        { text: '   ', lang: 'en-US', role: 'caller' },
+        { text: 'Two.', lang: 'en-US', role: 'machine' },
+      ],
+      { onDone: () => {} },
+    );
+    synth.finish();
+    synth.finish();
+    expect(synth.spoken.map((u) => u.text)).toEqual(['One.', 'Two.']);
+  });
+
+  it('gives machine lines the female local voice and caller lines a different, male one', () => {
+    const { synth, sound } = scriptRig();
+    sound.playScript(SCRIPT, { onDone: () => {} });
+    for (let i = 0; i < SCRIPT.length; i += 1) synth.finish();
+    SCRIPT.forEach((line, i) => {
+      const used = synth.spoken[i]?.voice;
+      expect(used).toBe(line.role === 'machine' ? SAMANTHA : DANIEL);
+    });
+  });
+
+  it('uses the same voice for the caller as the machine only when no other local voice exists, and lowers the pitch', () => {
+    const { synth, sound } = scriptRig([SAMANTHA]);
+    sound.playScript(SCRIPT.slice(0, 2), { onDone: () => {} });
+    synth.finish();
+    synth.finish();
+    const [machine, caller] = synth.spoken;
+    expect(machine?.voice).toBe(SAMANTHA);
+    expect(caller?.voice).toBe(SAMANTHA);
+    expect(caller?.pitch).toBeLessThan(machine?.pitch ?? 0);
+  });
+
+  it('retries a line that ends without start once, with the engine default voice', () => {
+    const { synth, sound } = scriptRig();
+    sound.playScript(SCRIPT.slice(0, 2), { onDone: () => {} });
+    synth.endSilently();
+    expect(synth.spoken).toHaveLength(2);
+    expect(synth.spoken[1]?.text).toBe(SCRIPT[0].text);
+    expect(synth.spoken[0]?.voice).toBe(SAMANTHA);
+    expect(synth.spoken[1]?.voice).toBeNull();
+  });
+
+  it('moves on after the retry also fails, so a line is retried only once', () => {
+    const { synth, sound } = scriptRig();
+    sound.playScript(SCRIPT.slice(0, 2), { onDone: () => {} });
+    synth.endSilently();
+    synth.endSilently();
+    expect(synth.spoken.map((u) => u.text)).toEqual([SCRIPT[0].text, SCRIPT[0].text, SCRIPT[1].text]);
+  });
+
+  it('retries on error without start too', () => {
+    const { synth, sound } = scriptRig();
+    sound.playScript(SCRIPT.slice(0, 1), { onDone: () => {} });
+    synth.last().onerror?.();
+    expect(synth.spoken).toHaveLength(2);
+  });
+
+  it('does not retry a line that started', () => {
+    const { synth, sound } = scriptRig();
+    sound.playScript(SCRIPT.slice(0, 2), { onDone: () => {} });
+    synth.finish();
+    expect(synth.spoken.map((u) => u.text)).toEqual([SCRIPT[0].text, SCRIPT[1].text]);
+  });
+
+  it('calls onDone once, only after the last line ends', () => {
+    const { synth, sound } = scriptRig();
+    let done = 0;
+    sound.playScript(SCRIPT, { onDone: () => { done += 1; } });
+    for (let i = 0; i < SCRIPT.length - 1; i += 1) {
+      synth.finish();
+      expect(done).toBe(0);
+    }
+    synth.finish();
+    expect(done).toBe(1);
+  });
+
+  it('calls onDone after the last line even when that line needed a retry', () => {
+    const { synth, sound } = scriptRig();
+    let done = 0;
+    sound.playScript(SCRIPT.slice(0, 1), { onDone: () => { done += 1; } });
+    synth.endSilently();
+    expect(done).toBe(0);
+    synth.finish();
+    expect(done).toBe(1);
+  });
+
+  it('calls onDone at once for an empty script, and does not speak', () => {
+    const { synth, sound } = scriptRig();
+    let done = 0;
+    sound.playScript([], { onDone: () => { done += 1; } });
+    expect(done).toBe(1);
+    expect(synth.spoken).toHaveLength(0);
+  });
+
+  it('does not call onDone after stopScript', () => {
+    const { synth, sound } = scriptRig();
+    let done = 0;
+    sound.playScript(SCRIPT.slice(0, 1), { onDone: () => { done += 1; } });
+    sound.stopScript();
+    synth.finish();
+    expect(done).toBe(0);
+  });
+
+  it('ignores late events from an earlier script', () => {
+    const { synth, sound } = scriptRig();
+    let first = 0;
+    sound.playScript(SCRIPT.slice(0, 1), { onDone: () => { first += 1; } });
+    const stale = synth.last();
+    sound.playScript(SCRIPT.slice(0, 1), { onDone: () => {} });
+    stale.onstart?.();
+    stale.onend?.();
+    expect(first).toBe(0);
+    expect(synth.spoken).toHaveLength(2);
   });
 });

@@ -252,6 +252,8 @@ export function createDeckShell(deps: DeckShellDeps): DeckShell {
   function stopPlayback(): void {
     if (hissTimer !== null) clearTimeout(hissTimer);
     hissTimer = null;
+    // Skip, Close, Sound off, erase and logout all end up here, so one call stops the script.
+    sound.stopScript();
     speech?.cancel();
     sound.stopHiss();
     s.playing = false;
@@ -273,29 +275,53 @@ export function createDeckShell(deps: DeckShellDeps): DeckShell {
     if (d === null) return;
     stopPlayback();
     const scam = d.brief?.kind === 'SCAM';
-    const lines: { text: string; lang: Lang }[] = [];
-    for (const l of [...d.lines].sort((a, b) => a.atMs - b.atMs)) {
-      if (l.role !== 'machine') continue;
-      const text = renderSay(l.say, s.lang, d.page);
-      if (text !== '') lines.push({ text, lang: l.say.lang });
+    // Caller lines carry no language of their own, so they take the language of the machine line
+    // before them (the call language), or of the first machine line when the caller spoke first.
+    const sorted = [...d.lines].sort((a, b) => a.atMs - b.atMs);
+    let callLang: Lang =
+      sorted.flatMap((l) => (l.role === 'machine' ? [l.say.lang] : []))[0] ?? s.lang;
+    const lines: { text: string; lang: Lang; role: 'machine' | 'caller' }[] = [];
+    for (const l of sorted) {
+      if (l.role === 'machine') {
+        callLang = l.say.lang;
+        const text = renderSay(l.say, s.lang, d.page);
+        if (text !== '') lines.push({ text, lang: l.say.lang, role: 'machine' });
+      } else {
+        const text = l.text.trim();
+        if (text !== '') lines.push({ text, lang: callLang, role: 'caller' });
+      }
     }
+    const labelled = (): string[] =>
+      lines.map(
+        (l) => `${look(l.role === 'caller' ? 'deck_transcript_caller' : 'deck_transcript_machine')}: ${l.text}`,
+      );
     const voices = speech?.getVoices() ?? [];
     const hasVoice = (lang: Lang): boolean =>
-      voices.some((v) => v.lang.toLowerCase().startsWith(voiceLang(lang)));
+      voices.some((v) => v.lang.replace(/_/g, '-').toLowerCase().startsWith(voiceLang(lang)));
     if (speech === null || !lines.every((l) => hasVoice(l.lang))) {
       s.voiceNote = look('deck_no_voice');
-      s.playLines = lines.map((l) => l.text);
+      s.playLines = labelled();
     } else if (!s.soundOn) {
-      s.playLines = lines.map((l) => l.text);
+      s.playLines = labelled();
     } else {
-      for (const l of lines) sound.say(l.text, { possessed: scam, lang: voiceLang(l.lang) });
-      const chars = lines.reduce((n, l) => n + l.text.length, 0);
       s.playing = true;
-      // `say` gives no end event, so the reels run for an estimate of the speaking time.
-      hissFor((400 * lines.length + chars * 70) * (scam ? 1.5 : 1), scam, () => {
-        s.playing = false;
-        render();
-      });
+      // The hiss runs for the whole script and stops when the last line ends.
+      sound.startHiss(scam);
+      sound.playScript(
+        lines.map((l) => ({
+          text: l.text,
+          lang: voiceLang(l.lang) === 'en' ? 'en-US' : 'ru-RU',
+          role: l.role,
+        })),
+        {
+          possessed: scam,
+          onDone: () => {
+            sound.stopHiss();
+            s.playing = false;
+            render();
+          },
+        },
+      );
     }
     render();
   }

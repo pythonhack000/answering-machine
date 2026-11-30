@@ -38,9 +38,9 @@ describe('pickVoice normalisation', () => {
   });
 
   it('matches an en_US voice with an underscore as an exact match', () => {
-    const exact = voice('US', 'en_US');
+    const exact = voice('US', 'en_US', { local: true });
     const other = voice('GB', 'en-GB', { local: true });
-    // Exact remote (en_US) beats subtag local (en-GB) only if the underscore was normalised.
+    // Exact (en_US) beats subtag (en-GB) only if the underscore was normalised.
     expect(chosen(pickVoice([other, exact], 'en'))).toBe(exact);
   });
 
@@ -56,18 +56,24 @@ describe('pickVoice normalisation', () => {
 });
 
 describe('pickVoice preference order', () => {
-  // Changed on purpose: local or remote service no longer ranks a voice.
-  it('local or remote does not matter between equal voices, the first listed wins', () => {
+  // Changed on purpose: local service now outranks network, after the novelty key.
+  it('a local voice beats an equal network voice, in either list order', () => {
     const remote = voice('remote', 'ru-RU');
     const local = voice('local', 'ru-RU', { local: true });
-    expect(chosen(pickVoice([remote, local], 'ru'))).toBe(remote);
+    expect(chosen(pickVoice([remote, local], 'ru'))).toBe(local);
     expect(chosen(pickVoice([local, remote], 'ru'))).toBe(local);
+  });
+
+  it('a local voice of the same language beats a network voice of the exact locale', () => {
+    const subtagLocal = voice('kz', 'ru-KZ', { local: true });
+    const exactRemote = voice('ru', 'ru-RU');
+    expect(chosen(pickVoice([subtagLocal, exactRemote], 'ru'))).toBe(subtagLocal);
   });
 
   it('exact locale beats same language', () => {
     const subtagLocal = voice('kz', 'ru-KZ', { local: true });
-    const exactRemote = voice('ru', 'ru-RU');
-    expect(chosen(pickVoice([subtagLocal, exactRemote], 'ru'))).toBe(exactRemote);
+    const exactLocal = voice('ru', 'ru-RU', { local: true });
+    expect(chosen(pickVoice([subtagLocal, exactLocal], 'ru'))).toBe(exactLocal);
   });
 
   it('exact locale beats same language when listed the other way round', () => {
@@ -86,12 +92,12 @@ describe('pickVoice preference order', () => {
     expect(chosen(pickVoice([v], 'en'))).toBe(v);
   });
 
-  it('the full order holds: quality, then exact locale, then default', () => {
+  it('the full order holds: quality, then exact locale, then default (all local)', () => {
     const plainDefault = voice('Plain', 'en-US', { local: true, isDefault: true });
     const plainExact = voice('Plain2', 'en-US', { local: true });
     const plainSubtag = voice('Plain3', 'en-GB', { local: true });
-    const qualitySubtag = voice('Google UK English Female', 'en-GB');
-    const qualityExact = voice('Google US English', 'en-US');
+    const qualitySubtag = voice('Google UK English Female', 'en-GB', { local: true });
+    const qualityExact = voice('Google US English', 'en-US', { local: true });
     const all = [plainSubtag, plainExact, plainDefault, qualitySubtag, qualityExact];
     expect(chosen(pickVoice(all, 'en'))).toBe(qualityExact);
     expect(chosen(pickVoice([plainSubtag, plainExact, plainDefault, qualitySubtag], 'en'))).toBe(
@@ -104,26 +110,34 @@ describe('pickVoice preference order', () => {
 });
 
 describe('pickVoice quality', () => {
-  it('Chrome Google voice beats a local macOS voice for Russian', () => {
+  // Changed on purpose: the three tests below used to expect the network voice.
+  it('local Milena beats the network Chrome Google voice for Russian', () => {
     const milena = voice('Milena', 'ru-RU', { local: true });
     const google = voice('Google русский', 'ru-RU');
-    expect(chosen(pickVoice([milena, google], 'ru'))).toBe(google);
-    expect(chosen(pickVoice([google, milena], 'ru'))).toBe(google);
+    expect(chosen(pickVoice([milena, google], 'ru'))).toBe(milena);
+    expect(chosen(pickVoice([google, milena], 'ru'))).toBe(milena);
   });
 
-  it('Chrome Google English beats a local English voice', () => {
+  it('local Samantha beats the network Google US English (the live Chrome macOS bug)', () => {
     const samantha = voice('Samantha', 'en-US', { local: true, isDefault: true });
     const google = voice('Google US English', 'en-US');
-    expect(chosen(pickVoice([samantha, google], 'en'))).toBe(google);
+    expect(chosen(pickVoice([samantha, google], 'en'))).toBe(samantha);
+    expect(chosen(pickVoice([google, samantha], 'en'))).toBe(samantha);
   });
 
-  it('Edge Natural voices beat local system voices', () => {
+  it('a local Google voice (Android) still beats other local voices', () => {
+    const google = voice('Google US English', 'en-US', { local: true });
+    const other = voice('Plain', 'en-US', { local: true, isDefault: true });
+    expect(chosen(pickVoice([other, google], 'en'))).toBe(google);
+  });
+
+  it('local system voices beat Edge Natural network voices', () => {
     const svetlana = voice('Microsoft Svetlana Online (Natural) - Russian (Russia)', 'ru-RU');
     const irina = voice('Microsoft Irina - Russian (Russia)', 'ru-RU', { local: true });
-    expect(chosen(pickVoice([irina, svetlana], 'ru'))).toBe(svetlana);
+    expect(chosen(pickVoice([irina, svetlana], 'ru'))).toBe(irina);
     const aria = voice('Microsoft Aria Online (Natural) - English (United States)', 'en-US');
     const zira = voice('Microsoft Zira - English (United States)', 'en-US', { local: true });
-    expect(chosen(pickVoice([zira, aria], 'en'))).toBe(aria);
+    expect(chosen(pickVoice([zira, aria], 'en'))).toBe(zira);
   });
 
   it('recognises Neural, Premium, Enhanced and Siri names', () => {
@@ -136,7 +150,7 @@ describe('pickVoice quality', () => {
 
   it('quality beats exact locale', () => {
     const plainExact = voice('Plain', 'en-US', { local: true });
-    const googleUk = voice('Google UK English Female', 'en-GB');
+    const googleUk = voice('Google UK English Female', 'en-GB', { local: true });
     expect(chosen(pickVoice([plainExact, googleUk], 'en'))).toBe(googleUk);
   });
 
@@ -213,7 +227,7 @@ describe('pickVoice ties', () => {
 
   it('isDefault does not beat quality', () => {
     const def = voice('default', 'en-US', { local: true, isDefault: true });
-    const google = voice('Google US English', 'en-US');
+    const google = voice('Google US English', 'en-US', { local: true });
     expect(chosen(pickVoice([def, google], 'en'))).toBe(google);
   });
 

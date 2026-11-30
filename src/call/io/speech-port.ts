@@ -3,6 +3,7 @@
 // touches `window`. Nothing in this file throws to the caller (US-09.7).
 
 import type { SpeakHandlers, SpeechPort } from './ports';
+import { pickVoice } from '../speech/voices';
 import type { UtterancePlan, VoiceInfo } from '../speech/voices';
 
 /** The fields of a native `SpeechSynthesisVoice` this adapter reads. */
@@ -20,6 +21,7 @@ export interface UtteranceLike {
   pitch: number;
   volume: number;
   voice: NativeVoice | null;
+  onstart: ((ev: never) => unknown) | null;
   onend: ((ev: never) => unknown) | null;
   onerror: ((ev: never) => unknown) | null;
 }
@@ -59,8 +61,86 @@ export function createSpeechPort(env: SpeechEnv): SpeechPort {
     }
   }
 
-  function speakUtterance(u: UtteranceLike, onEnd: () => void, onError: () => void): void {
+  // Bumped on every cancel. A line that was cancelled after it began is never retried.
+  let cancelEpoch = 0;
+
+  // Local voices only: Chrome's network voices on desktop can end without ever starting.
+  function bestLocalVoice(plan: UtterancePlan): VoiceInfo | null {
+    const local = readVoices().filter((v) => v.localService);
+    const choice = pickVoice(local, plan.bcp47 === 'en-US' ? 'en' : 'ru');
+    return choice.tag === 'voice' ? choice.voice : null;
+  }
+
+  function buildUtterance(plan: UtterancePlan): UtteranceLike {
+    const u = env.createUtterance(plan.text);
+    u.lang = plan.bcp47;
+    u.rate = plan.rate;
+    u.pitch = plan.pitch;
+    if (plan.voice !== null) {
+      const wanted = plan.voice;
+      const native = env.synth
+        .getVoices()
+        .find((v) => v.name === wanted.name && v.lang === wanted.lang);
+      if (native !== undefined) u.voice = native;
+    }
+    return u;
+  }
+
+  // One try at a line. If it ends or errors without 'start' and nothing cancelled it, speak
+  // the same text once more with a local voice (or the engine default). Handlers fire only
+  // after that retry.
+  function attempt(
+    plan: UtterancePlan,
+    epoch: number,
+    canRetry: boolean,
+    handlers: SpeakHandlers,
+  ): void {
+    let started = false;
+    let done = false;
+    const finish = (ok: boolean): void => {
+      if (done) return;
+      done = true;
+      if (ok) handlers.onEnd();
+      else handlers.onError();
+    };
+    const ended = (ok: boolean): void => {
+      if (done) return;
+      if (started || !canRetry || epoch !== cancelEpoch) {
+        finish(ok);
+        return;
+      }
+      done = true;
+      let retryPlan: UtterancePlan;
+      try {
+        retryPlan = { ...plan, voice: bestLocalVoice(plan) };
+      } catch {
+        retryPlan = { ...plan, voice: null };
+      }
+      attempt(retryPlan, epoch, false, handlers);
+    };
+    try {
+      const u = buildUtterance(plan);
+      speakUtterance(
+        u,
+        () => ended(true),
+        () => ended(false),
+        () => {
+          started = true;
+        },
+      );
+    } catch {
+      ended(false);
+    }
+  }
+
+  function speakUtterance(
+    u: UtteranceLike,
+    onEnd: () => void,
+    onError: () => void,
+    onStart?: () => void,
+  ): void {
     live.add(u);
+    if (onStart !== undefined) u.onstart = onStart;
     u.onend = () => {
       live.delete(u);
       onEnd();
@@ -112,25 +192,19 @@ export function createSpeechPort(env: SpeechEnv): SpeechPort {
     speak(plan: UtterancePlan, handlers: SpeakHandlers): void {
       try {
         // Cancel only when needed: a blind cancel() right before speak() drops the line on some engines.
-        if (env.synth.speaking || env.synth.pending) env.synth.cancel();
-        const u = env.createUtterance(plan.text);
-        u.lang = plan.bcp47;
-        u.rate = plan.rate;
-        u.pitch = plan.pitch;
-        if (plan.voice !== null) {
-          const wanted = plan.voice;
-          const native = env.synth
-            .getVoices()
-            .find((v) => v.name === wanted.name && v.lang === wanted.lang);
-          if (native !== undefined) u.voice = native;
+        if (env.synth.speaking || env.synth.pending) {
+          cancelEpoch += 1;
+          env.synth.cancel();
         }
-        speakUtterance(u, handlers.onEnd, handlers.onError);
+        attempt(plan, cancelEpoch, true, handlers);
       } catch {
         handlers.onError();
       }
     },
 
     cancel(): void {
+      // Lines cancelled here end or error without 'start'. That is not a broken voice.
+      cancelEpoch += 1;
       try {
         env.synth.cancel();
       } catch {

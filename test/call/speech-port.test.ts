@@ -37,6 +37,7 @@ interface FakeUtterance {
   pitch: number;
   volume: number;
   voice: NativeVoice | null;
+  onstart: (() => void) | null;
   onend: (() => void) | null;
   onerror: (() => void) | null;
 }
@@ -111,6 +112,7 @@ function makeRig(opts: RigOptions = {}): Rig {
       pitch: 1,
       volume: 1,
       voice: null,
+      onstart: null,
       onend: null,
       onerror: null,
     }),
@@ -307,6 +309,7 @@ describe('speak', () => {
     const rig = makeRig();
     const h = handlers();
     rig.port.speak(plan(), h);
+    rig.spoken[0]?.onstart?.();
     rig.spoken[0]?.onend?.();
     expect(h.ends).toBe(1);
     expect(h.errors).toBe(0);
@@ -316,6 +319,7 @@ describe('speak', () => {
     const rig = makeRig();
     const h = handlers();
     rig.port.speak(plan(), h);
+    rig.spoken[0]?.onstart?.();
     expect(() => rig.spoken[0]?.onerror?.()).not.toThrow();
     expect(h.errors).toBe(1);
     expect(h.ends).toBe(0);
@@ -375,10 +379,109 @@ describe('speak', () => {
       gc();
       expect(weak.deref()).toBeDefined();
 
+      weak.deref()?.onstart?.();
       weak.deref()?.onend?.();
       expect(h.ends).toBe(1);
     },
   );
+});
+
+// ---------------------------------------------------------------------------
+// retry with a local voice (Chrome network voices end without 'start')
+// ---------------------------------------------------------------------------
+
+describe('speak retry when the utterance never starts', () => {
+  const NETWORK: NativeVoice = {
+    name: 'Google US English',
+    lang: 'en-US',
+    localService: false,
+    default: false,
+  };
+  const networkInfo = { name: 'Google US English', lang: 'en-US', localService: false, isDefault: false };
+
+  it('retries exactly once with a local voice when it ends without start', () => {
+    const rig = makeRig({ voices: [NETWORK, EN] });
+    const h = handlers();
+    rig.port.speak(plan({ voice: networkInfo }), h);
+    expect(rig.spoken[0]?.voice).toBe(NETWORK);
+
+    rig.spoken[0]?.onend?.();
+    expect(h.ends).toBe(0);
+    expect(h.errors).toBe(0);
+    expect(rig.spoken).toHaveLength(2);
+    expect(rig.spoken[1]?.text).toBe('Who is calling, please?');
+    expect(rig.spoken[1]?.voice).toBe(EN);
+
+    // The retry also ends without start: no third attempt, the line is reported.
+    rig.spoken[1]?.onend?.();
+    expect(rig.spoken).toHaveLength(2);
+    expect(h.ends).toBe(1);
+    expect(h.errors).toBe(0);
+  });
+
+  it('retries once on an error without start, and reports the retry result', () => {
+    const rig = makeRig({ voices: [NETWORK, EN] });
+    const h = handlers();
+    rig.port.speak(plan({ voice: networkInfo }), h);
+    rig.spoken[0]?.onerror?.();
+    expect(rig.spoken).toHaveLength(2);
+    expect(h.errors).toBe(0);
+
+    rig.spoken[1]?.onerror?.();
+    expect(rig.spoken).toHaveLength(2);
+    expect(h.errors).toBe(1);
+    expect(h.ends).toBe(0);
+  });
+
+  it('uses the engine default when no local voice exists', () => {
+    const rig = makeRig({ voices: [NETWORK] });
+    rig.port.speak(plan({ voice: networkInfo }), handlers());
+    rig.spoken[0]?.onend?.();
+    expect(rig.spoken).toHaveLength(2);
+    expect(rig.spoken[1]?.voice).toBeNull();
+  });
+
+  it('reports the retry as spoken when it starts and ends', () => {
+    const rig = makeRig({ voices: [NETWORK, EN] });
+    const h = handlers();
+    rig.port.speak(plan({ voice: networkInfo }), h);
+    rig.spoken[0]?.onend?.();
+    rig.spoken[1]?.onstart?.();
+    rig.spoken[1]?.onend?.();
+    expect(h.ends).toBe(1);
+    expect(rig.spoken).toHaveLength(2);
+  });
+
+  it('does not retry after a normal start then end', () => {
+    const rig = makeRig({ voices: [NETWORK, EN] });
+    const h = handlers();
+    rig.port.speak(plan({ voice: networkInfo }), h);
+    rig.spoken[0]?.onstart?.();
+    rig.spoken[0]?.onend?.();
+    expect(rig.spoken).toHaveLength(1);
+    expect(h.ends).toBe(1);
+  });
+
+  it('does not retry after cancel()', () => {
+    const rig = makeRig({ voices: [NETWORK, EN] });
+    const h = handlers();
+    rig.port.speak(plan({ voice: networkInfo }), h);
+    rig.port.cancel();
+    rig.spoken[0]?.onerror?.();
+    expect(rig.spoken).toHaveLength(1);
+    expect(h.errors).toBe(1);
+  });
+
+  it('does not retry a line cut off by the next speak()', () => {
+    const rig = makeRig({ voices: [NETWORK, EN] });
+    const first = handlers();
+    rig.port.speak(plan({ voice: networkInfo }), first);
+    rig.setBusy({ speaking: true });
+    rig.port.speak(plan({ text: 'Next line.' }), handlers());
+    rig.spoken[0]?.onend?.();
+    expect(rig.spoken).toHaveLength(2);
+    expect(first.ends).toBe(1);
+  });
 });
 
 // ---------------------------------------------------------------------------

@@ -177,8 +177,18 @@ function fakeSound(): { [K in keyof TapeSound]: ReturnType<typeof vi.fn<TapeSoun
     beep: vi.fn<TapeSound['beep']>(),
     startHiss: vi.fn<TapeSound['startHiss']>(),
     stopHiss: vi.fn<TapeSound['stopHiss']>(),
-    say: vi.fn<TapeSound['say']>(),
+    // Records the script. The real sound calls `onDone` when the last line ends, so the tests
+    // do that by hand with `finishScript`.
+    playScript: vi.fn<TapeSound['playScript']>(),
+    stopScript: vi.fn<TapeSound['stopScript']>(),
   };
+}
+
+// Plays the end of the last recorded script, as the real sound does after the last line.
+function finishScript(sound: ReturnType<typeof fakeSound>): void {
+  const last = sound.playScript.mock.calls.at(-1);
+  if (last === undefined) throw new Error('no script was played');
+  last[1].onDone();
 }
 
 interface Speech {
@@ -553,8 +563,9 @@ describe('Play without speechSynthesis (12.7)', () => {
 
     expect(f.root.querySelector('[data-role="voice-note"]')?.textContent).toBe(t('en', 'deck_no_voice'));
     const lines = Array.from(f.root.querySelectorAll('[data-role="playback-text"] [data-role="playback-line"]'));
-    expect(lines.map((l) => l.textContent)).toEqual([MACHINE_TEXT]);
-    expect(f.sound.say).not.toHaveBeenCalled();
+    // Each line carries its speaker label from the i18n table.
+    expect(lines.map((l) => l.textContent)).toEqual([`${t('en', 'deck_transcript_machine')}: ${MACHINE_TEXT}`]);
+    expect(f.sound.playScript).not.toHaveBeenCalled();
   });
 
   it('shows the same lines when the browser has no voice for the language', async () => {
@@ -571,8 +582,54 @@ describe('Play without speechSynthesis (12.7)', () => {
 
     await tap(key(f.root, 'play'));
 
-    expect(f.sound.say).toHaveBeenCalledWith(MACHINE_TEXT, expect.objectContaining({ lang: 'en' }));
+    expect(f.sound.playScript).toHaveBeenCalledTimes(1);
+    const [script] = f.sound.playScript.mock.calls[0] ?? [];
+    expect(script).toEqual([{ text: MACHINE_TEXT, lang: 'en-US', role: 'machine' }]);
     expect(f.root.querySelector('[data-role="voice-note"]')?.textContent ?? '').toBe('');
+  });
+
+  it('plays machine and caller lines as one script in time order, with their roles', async () => {
+    const f = await boot();
+    f.api.getTrack.mockImplementation((id) => {
+      const found = f.tracks.find((x) => x.id === id);
+      if (found === undefined) return Promise.resolve(fail('not_found'));
+      return Promise.resolve(
+        ok<TrackDetail>({
+          ...detailOf(found),
+          // Stored out of order on purpose: the shell sorts by atMs.
+          lines: [
+            { role: 'caller', text: 'The blue one', atMs: 3_000 },
+            { role: 'machine', say: { kind: 'generated', text: 'Which colour?', lang: 'en' }, atMs: 4_000 },
+            { role: 'machine', say: { kind: 'generated', text: MACHINE_TEXT, lang: 'en' }, atMs: 1 },
+          ],
+        }),
+      );
+    });
+    await tap(trackButton(f.root, 'trk-2'));
+
+    await tap(key(f.root, 'play'));
+
+    expect(f.sound.playScript).toHaveBeenCalledTimes(1);
+    const [script, opts] = f.sound.playScript.mock.calls[0] ?? [];
+    expect(script).toEqual([
+      { text: MACHINE_TEXT, lang: 'en-US', role: 'machine' },
+      { text: 'The blue one', lang: 'en-US', role: 'caller' },
+      { text: 'Which colour?', lang: 'en-US', role: 'machine' },
+    ]);
+    expect(opts?.possessed).toBe(false);
+  });
+
+  it('stops the hiss and shows the key released when the script ends', async () => {
+    const f = await boot();
+    await tap(trackButton(f.root, 'trk-2'));
+    await tap(key(f.root, 'play'));
+    expect(key(f.root, 'play').getAttribute('aria-pressed')).toBe('true');
+    f.sound.stopHiss.mockClear();
+
+    finishScript(f.sound);
+
+    expect(f.sound.stopHiss).toHaveBeenCalled();
+    expect(key(f.root, 'play').getAttribute('aria-pressed')).toBe('false');
   });
 });
 
@@ -617,6 +674,7 @@ describe('Skip (12.9)', () => {
     await tap(key(f.root, 'skip'));
 
     expect(cancel).toHaveBeenCalled();
+    expect(f.sound.stopScript).toHaveBeenCalled();
     expect(f.sound.stopHiss).toHaveBeenCalled();
   });
 });

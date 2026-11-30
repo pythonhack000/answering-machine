@@ -32,8 +32,8 @@ const subtagOf = (tag: string): string => norm(tag).split('-')[0] ?? '';
 // Independent oracle for the preference tiers of design 7.1. Lower is better, null is no match.
 function tier(v: VoiceInfo, lang: Lang): number | null {
   const target = speechLang(lang);
-  if (norm(v.lang) === target.toLowerCase()) return v.localService ? 1 : 2;
-  if (subtagOf(v.lang) === subtagOf(target)) return v.localService ? 3 : 4;
+  if (norm(v.lang) === target.toLowerCase()) return v.localService ? 1 : 3;
+  if (subtagOf(v.lang) === subtagOf(target)) return v.localService ? 2 : 4;
   return null;
 }
 

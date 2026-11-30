@@ -76,17 +76,20 @@ function genderRank(v: VoiceInfo): number {
 }
 
 // Lower is better. null means the voice does not fit the language.
-// Local or remote service is not ranked: the network neural voices are the good ones.
 function localeRank(v: VoiceInfo, target: SpeechLang): number | null {
   if (normalise(v.lang) === target.toLowerCase()) return 0;
   if (subtag(v.lang) === subtag(target)) return 1;
   return null;
 }
 
-// Compare in order: not novelty, female, quality, exact locale, default. Negative means `a` is better.
+// Compare in order: not novelty, local service, female, quality, exact locale, default.
+// Negative means `a` is better. Local ranks above network because Chrome's network Google
+// voices on desktop can fire 'end' without 'start' and say nothing, or cut long lines off.
+// On Android the Google voices are local, so they still win there.
 function compareVoices(a: VoiceInfo, b: VoiceInfo, target: SpeechLang): number {
   const keys = (v: VoiceInfo): number[] => [
     isNovelty(v) ? 1 : 0,
+    v.localService ? 0 : 1,
     genderRank(v),
     isQuality(v) ? 0 : 1,
     localeRank(v, target) ?? 2,
