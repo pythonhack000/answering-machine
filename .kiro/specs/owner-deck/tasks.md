@@ -234,7 +234,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - `setText(el, value)` with `textContent` only
     - _Requirements: 4.9, 16.3_
 
-  - [ ] 8.3 D47 (impl) Write `src/web/deck/dom/focus.ts`
+  - [x] 8.3 D47 (impl) Write `src/web/deck/dom/focus.ts`
     - Focus helpers for the Slip heading and input fields
     - Move focus to the Slip heading only when the owner selected the Track
     - _Requirements: 4.13, 17.1_
