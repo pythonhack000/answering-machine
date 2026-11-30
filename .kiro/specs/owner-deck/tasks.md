@@ -89,7 +89,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - `unreadCount`, `formatCounterDigits`
     - _Requirements: 3.1, 3.10_
 
-  - [ ] 3.7 D17 (test) Write `test/web/deck/view/danger-state.property.test.ts`
+  - [x] 3.7 D17 (test) Write `test/web/deck/view/danger-state.property.test.ts`
     - **Property 9: Danger state is SCAM if and only if the kind is SCAM**
     - Add examples for live, classifying, UNCLASSIFIED and no selection
     - **Validates: Requirements 6.1, 6.13**
