@@ -1,0 +1,318 @@
+/* Danger states: everything that changes with body[data-state="real" | "sales" | "scam"].
+   Selectors follow docs/design/deck.html. The shell sets the attribute from
+   dangerStateOf() and sets no inline style (Requirement 6.11).
+
+   Order of the files: tokens, base, machine, slip, states, motion. This file may override
+   the calm rules in machine.css and slip.css, and motion.css overrides this file.
+
+   Transitions (Requirement 6.7):
+   - 900 ms (--t-danger): body background, the red room glow, the LED glow, the machine
+     glow, the slip paper and its burnt edges.
+   - 260 ms (--t-fast): the stamp.
+
+   The Reason_Line is never touched here except to switch off any effect that could reach
+   it (Requirements 6.5, 6.6). */
+
+/* ---------- Danger as an animatable number ---------- */
+
+/* Registered so `--danger` can transition over 900 ms. Without this the browser would
+   switch the radial glow and the LED glow in one frame, because they read the variable
+   inside a gradient and a shadow. The value is 0 (calm) or 1 (possessed). */
+@property --danger {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* ---------- The room ---------- */
+
+body {
+  transition:
+    background-color var(--t-danger) ease,
+    --danger var(--t-danger) ease;
+}
+
+/* The room darkens and gets a red radial glow as danger rises. It sits above the felt and
+   below the desk, and never takes a tap. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 30% 40%,
+    rgb(255 40 30 / calc(var(--danger) * 0.18)),
+    rgb(0 0 0 / calc(var(--danger) * 0.72)) 75%
+  );
+}
+
+/* The desk and the note sit above the dark layer. */
+.desk {
+  position: relative;
+  z-index: 1;
+}
+
+body[data-state="real"],
+body[data-state="sales"] {
+  --danger: 0;
+}
+
+body[data-state="scam"] {
+  --danger: 1;
+  background-color: var(--felt-dark);
+}
+
+/* ---------- Cassette label ---------- */
+
+/* Both polygons have six points, so the clip path can transition. The calm one shows the
+   whole label. The shortened text stays in the DOM, so assistive technology reads all of it
+   (Requirement 6.8). */
+.cassette__label {
+  clip-path: polygon(0 0, 100% 0, 100% 38%, 100% 70%, 100% 100%, 0 100%);
+  transition:
+    transform var(--t-danger) ease,
+    background-color var(--t-danger) ease,
+    clip-path var(--t-danger) ease,
+    filter var(--t-danger) ease;
+}
+
+/* REAL: clean, warm label. Restated so a change from SCAM or SALES returns to it. */
+body[data-state="real"] .cassette__label {
+  background: #ece6d6;
+  transform: none;
+  filter: none;
+}
+
+/* SALES: dull, dusty and grey. */
+body[data-state="sales"] .cassette__label {
+  background: #cfcabd;
+  filter: saturate(0.4) brightness(0.9);
+  transform: none;
+}
+
+/* SCAM: torn, reddish, a little crooked. */
+body[data-state="scam"] .cassette__label {
+  background: #e6c9b9;
+  clip-path: polygon(0 0, 62% 0, 66% 38%, 60% 70%, 64% 100%, 0 100%);
+  transform: rotate(-2deg) translateY(2px);
+}
+
+/* ---------- Reels ---------- */
+
+/* SALES: slow (4.5 s a turn) and desaturated (Requirement 6.3). Both reels, so the
+   second reel's own duration in machine.css does not win. */
+body[data-state="sales"] .reel,
+body[data-state="sales"] .reel + .reel {
+  animation-duration: 4.5s;
+  filter: saturate(0.4) brightness(0.85);
+}
+
+/* ---------- Chewed tape ---------- */
+
+body[data-state="scam"] .chew {
+  opacity: 1;
+}
+
+body[data-state="scam"] .chew path {
+  animation: writhe 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes writhe {
+  from {
+    d: path("M0 10 C 40 60, 80 -10, 120 40 S 200 80, 240 20 S 300 70, 330 30");
+  }
+
+  to {
+    d: path("M0 14 C 50 0, 90 70, 130 24 S 210 -6, 250 50 S 310 10, 330 40");
+  }
+}
+
+/* ---------- LED ---------- */
+
+/* The glow already grows with --danger (machine.css). On SCAM the blink becomes a flicker. */
+body[data-state="scam"] .led {
+  animation: led-dread 0.9s ease-in-out infinite;
+}
+
+@keyframes led-dread {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  40% {
+    opacity: 0.55;
+  }
+
+  55% {
+    opacity: 1;
+  }
+
+  70% {
+    opacity: 0.7;
+  }
+}
+
+/* ---------- Machine glow ---------- */
+
+body[data-state="scam"] .machine {
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.4),
+    inset 0 -3px 0 rgb(0 0 0 / 0.18),
+    0 0 120px -10px rgb(255 59 47 / 0.35),
+    0 30px 60px -20px rgb(0 0 0 / 0.75);
+}
+
+/* ---------- The slip ---------- */
+
+.slip {
+  transition:
+    transform var(--t-danger) ease,
+    background var(--t-danger) ease,
+    box-shadow var(--t-danger) ease;
+}
+
+/* SCAM: burnt edges, tilted -2.5 degrees. The 900 px rule in slip.css sets the tilt back
+   to 0 on narrow screens, because it is more specific than this one (Requirement 6.10). */
+body[data-state="scam"] .slip {
+  transform: rotate(-2.5deg);
+  background: linear-gradient(180deg, #efc3b7, #e3a99b);
+  box-shadow:
+    inset 0 0 0 2px rgb(40 12 6 / 0.55),
+    inset 0 0 26px 8px rgb(70 22 10 / 0.65),
+    inset 0 0 70px 10px rgb(120 40 20 / 0.25),
+    0 0 60px rgb(255 59 47 / 0.35),
+    0 24px 40px -18px rgb(0 0 0 / 0.8);
+}
+
+/* ---------- Reason_Line: left alone ---------- */
+
+/* Nothing in this file may blur, dim, move or animate the Reason_Line or its box. These
+   declarations switch off anything another rule could add, so the contrast of 7:1 or more
+   from tokens.css is the contrast the owner sees. */
+body[data-state] .reason {
+  animation: none;
+  transition: none;
+  filter: none;
+  backdrop-filter: none;
+  opacity: 1;
+  mix-blend-mode: normal;
+  text-shadow: none;
+}
+
+/* ---------- Stamp ---------- */
+
+/* The stamp changes over 260 ms (Requirement 6.7), with the overshoot of the design file. */
+.stamp {
+  transition:
+    opacity var(--t-fast) ease,
+    transform var(--t-fast) cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+body[data-state="scam"] .stamp {
+  opacity: 0.9;
+  transform: rotate(-14deg) scale(1);
+}
+
+/* At 520 px and below the stamp is at the top right and turns less (slip.css). Repeated
+   here because this file comes later and would otherwise reset the angle. */
+@media (max-width: 520px) {
+  body[data-state="scam"] .stamp {
+    transform: rotate(-10deg) scale(1);
+  }
+}
+
+/* ---------- Ghost copies behind the slip (Requirement 10.2) ---------- */
+
+/* Up to 2 blurred copies behind the slip on a SCAM track that has earlier calls. The shell
+   sets data-count on .ghosts to the number of ghost ids (0 when there are none), so a SCAM
+   track without earlier calls shows no ghost. The copies are behind the slip content, and
+   the Reason_Line is not blurred. */
+.ghosts::before,
+.ghosts::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 2px;
+  background: var(--slip);
+  opacity: 0;
+  transition:
+    opacity var(--t-danger) ease,
+    transform var(--t-danger) ease,
+    filter var(--t-danger) ease;
+}
+
+body[data-state="scam"] .ghosts:is([data-count="1"], [data-count="2"], [data-count="3"], [data-count="4"], [data-count="5"])::before {
+  opacity: 0.16;
+  filter: blur(3px);
+  transform: translate(-16px, -12px) rotate(-5deg);
+}
+
+body[data-state="scam"] .ghosts:is([data-count="2"], [data-count="3"], [data-count="4"], [data-count="5"])::after {
+  opacity: 0.08;
+  filter: blur(6px);
+  transform: translate(-30px, -24px) rotate(-9deg);
+}
+
+/* ---------- Ghost stack in the tape index (Requirement 10.1) ---------- */
+
+/* Up to 5 earlier tracks from the same device, stacked behind the newest. This applies to
+   every track that has them, whatever the Danger_State, so it is not keyed on data-state.
+   Each depth is moved and turned further than the one before. The offsets are fixed, so
+   the stack looks the same with or without reduced motion (Requirement 10.7). The shell
+   marks each ghost with text for assistive technology (Requirement 10.4). */
+.ghost-stack {
+  position: relative;
+  isolation: isolate;
+  /* Room on the right and the bottom so the deepest ghost stays inside the list. */
+  padding: 0 var(--space-6) var(--space-5) 0;
+}
+
+.ghost {
+  position: absolute;
+  inset: 0 var(--space-6) var(--space-5) 0;
+  z-index: calc(-1 * var(--ghost-depth, 1));
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: rgb(255 255 255 / 0.24);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  opacity: calc(0.85 - var(--ghost-depth, 1) * 0.12);
+  transform: translate(
+      calc(var(--ghost-depth, 1) * 6px),
+      calc(var(--ghost-depth, 1) * 5px)
+    )
+    rotate(calc(var(--ghost-depth, 1) * 1.1deg));
+  transition: transform var(--t-fast) ease, opacity var(--t-fast) ease;
+}
+
+.ghost[data-depth="1"] {
+  --ghost-depth: 1;
+}
+
+.ghost[data-depth="2"] {
+  --ghost-depth: 2;
+}
+
+.ghost[data-depth="3"] {
+  --ghost-depth: 3;
+}
+
+.ghost[data-depth="4"] {
+  --ghost-depth: 4;
+}
+
+.ghost[data-depth="5"] {
+  --ghost-depth: 5;
+}
+
+.ghost:hover {
+  opacity: 1;
+}
+
+.ghost:focus-visible {
+  outline: var(--focus-width) solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 calc(var(--focus-width) + 2px) var(--focus);
+}

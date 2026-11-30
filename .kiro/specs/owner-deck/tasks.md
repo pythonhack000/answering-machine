@@ -215,7 +215,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Slip, ticks, Call_Back_Button (at least 48 px high), stamp, Haunt counter and the 900 px and 520 px breakpoints
     - _Requirements: 4.3, 5.12, 6.9, 6.10_
 
-  - [ ] 7.5 D43 (impl) Write `src/web/deck/styles/states.css`
+  - [x] 7.5 D43 (impl) Write `src/web/deck/styles/states.css`
     - Rules keyed on `body[data-state="real" | "sales" | "scam"]` for all Possessed_Effects, the 900 ms and 260 ms transitions, and the Reason_Line left unanimated, unblurred and fully opaque
     - Ghost stack offsets
     - _Requirements: 6.2, 6.3, 6.4, 6.5, 6.7, 6.8, 10.1, 10.2_
