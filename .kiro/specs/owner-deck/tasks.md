@@ -289,7 +289,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Check a 4 s interval only while a track is live, pause while the document is hidden with an immediate request on return, doubling to 30 s on failure and a reset after success, and the beep once per new live track
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 13.5_
 
-  - [ ] 8.17 D61 (impl) Write `src/web/deck/dom/live-poller.ts`
+  - [x] 8.17 D61 (impl) Write `src/web/deck/dom/live-poller.ts`
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.13_
 
   - [ ] 8.18 D62 (test) Write `test/web/deck/dom/shell.test.ts`
