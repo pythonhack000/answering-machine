@@ -46,6 +46,10 @@ export interface SlipViewDeps {
   readonly onMarkRead: () => void;
   readonly onBlock: () => void;
   readonly onHaunt: (action: 'start' | 'stop') => void;
+  // Called by the Close control and by Escape inside the slip. Optional so the shell and
+  // existing callers keep compiling until the shell passes it; without it, no Close
+  // control is drawn.
+  readonly onClose?: () => void;
 }
 
 export interface SlipViewDom {
@@ -78,8 +82,29 @@ function button(action: string, label: string, onClick: () => void): HTMLButtonE
 }
 
 export function createSlipView(deps: SlipViewDeps): SlipViewDom {
-  const { root, lang, clipboard, onMarkRead, onBlock, onHaunt } = deps;
+  const { root, lang, clipboard, onMarkRead, onBlock, onHaunt, onClose } = deps;
   const text = (key: I18nKey): string => t(lang, key);
+
+  // `root` survives every render, so one listener covers Escape for the slip's lifetime.
+  if (onClose !== undefined) {
+    root.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    });
+  }
+
+  // No `deck_slip_close` key exists yet, so the label is fixed: a visible x with an
+  // English aria-label. TODO: move both into the i18n table (en, ru, tg) and use the key.
+  function closeControl(close: () => void): HTMLButtonElement {
+    const key = el('button', 'close', '×', 'btn btn--ghost slip__close');
+    key.type = 'button';
+    key.dataset['action'] = 'close';
+    key.setAttribute('aria-label', 'Close');
+    key.addEventListener('click', close);
+    return key;
+  }
 
   // State that outlives one render: the transcript stays open for the same track, and the
   // status line keeps its text through an automatic refresh.
@@ -308,7 +333,9 @@ export function createSlipView(deps: SlipViewDeps): SlipViewDom {
     statusEl = el('p', 'status', statusText, 'slip__status');
 
     const scam = slip.dangerState === 'scam';
-    const parts: HTMLElement[] = [ghosts(model.ghostCount), heading];
+    const parts: HTMLElement[] = [ghosts(model.ghostCount)];
+    if (onClose !== undefined) parts.push(closeControl(onClose));
+    parts.push(heading);
     // A SCAM slip leads with the reason (5.x), so it comes before the message.
     if (reason !== null && slip.reasonFirst) parts.push(reason);
     parts.push(fields(slip), message);

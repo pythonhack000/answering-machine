@@ -127,11 +127,11 @@ export const RU: Table = {
   // Filters and Tape_Index.
   deck_filter_label: 'Фильтр ленты', // TODO(native review)
   deck_filter_all: 'Все', // TODO(native review)
-  deck_filter_real: 'Настоящие', // TODO(native review)
+  deck_filter_real: 'Живые', // TODO(native review)
   deck_filter_sales: 'Продажи', // TODO(native review)
   deck_filter_scam: 'Мошенники', // TODO(native review)
   deck_filter_unsorted: 'Не разобраны', // TODO(native review)
-  deck_kind_real: 'Настоящий', // TODO(native review)
+  deck_kind_real: 'Живой звонок', // TODO(native review)
   deck_kind_sales: 'Продажи', // TODO(native review)
   deck_kind_scam: 'Мошенник', // TODO(native review)
   deck_kind_unsorted: 'Не разобран', // TODO(native review)

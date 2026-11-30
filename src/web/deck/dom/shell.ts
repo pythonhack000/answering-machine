@@ -333,6 +333,28 @@ export function createDeckShell(deps: DeckShellDeps): DeckShell {
     if (s.tracks.some((x) => x.id === id && !x.read)) await markRead(id, true);
   }
 
+  // Closes the slip and returns focus to the row that opened it. Bumping `selectSeq` drops a
+  // `getTrack` reply that is still in flight, so a late reply cannot reopen the slip.
+  function closeSlip(): void {
+    const id = s.selectedId;
+    if (id === null) return;
+    s.selectSeq += 1;
+    s.selectedId = null;
+    s.detail = null;
+    s.error = '';
+    stopPlayback();
+    render();
+    const rows = parts['tape']?.querySelectorAll<HTMLElement>('button[data-track-id]');
+    Array.from(rows ?? [])
+      .find((b) => b.dataset['trackId'] === id)
+      ?.focus();
+  }
+
+  function onSelectTrack(id: string): void {
+    if (id === s.selectedId) closeSlip();
+    else void selectTrack(id);
+  }
+
   async function loadList(filter: FilterKey): Promise<void> {
     s.error = '';
     const r = await request('listTracks', () => api.listTracks(buildTracksQuery(filter, null)));
@@ -651,7 +673,12 @@ export function createDeckShell(deps: DeckShellDeps): DeckShell {
       .map((r) => region.querySelector<HTMLElement>(`[data-role="${r}"]`))
       .filter((v): v is HTMLElement => v !== null);
     const first = rows[0]?.parentElement ?? null;
-    if (first !== null) {
+    // slip-view.ts already draws these rows as one dl. Rebuilding would read the first dt
+    // as the label of every row, so only the heard class is applied.
+    if (first !== null && first.tagName === 'DL') {
+      const from = first.querySelector<HTMLElement>('[data-role="from"]');
+      if (from !== null && fromHeard) from.classList.add('slip__heard');
+    } else if (first !== null) {
       const dl = document.createElement('dl');
       for (const value of rows) {
         const row = value.parentElement;
@@ -827,9 +854,7 @@ export function createDeckShell(deps: DeckShellDeps): DeckShell {
       onFilter: (f) => {
         void loadList(f);
       },
-      onSelect: (id) => {
-        void selectTrack(id);
-      },
+      onSelect: onSelectTrack,
       onMore: () => {
         void loadMore();
       },
@@ -848,6 +873,7 @@ export function createDeckShell(deps: DeckShellDeps): DeckShell {
       onHaunt: (a) => {
         void haunt(a);
       },
+      onClose: closeSlip,
     });
     ruleForm = createRuleForm({ root: region('rule'), lang, onSave: saveRule, onCancel: () => undefined });
     callersPanel = createCallersPanel({
@@ -937,7 +963,9 @@ export function createDeckShell(deps: DeckShellDeps): DeckShell {
       hasMore: s.nextCursor !== null,
       loading: s.loading,
     });
-    if (d === null) parts['slip']?.replaceChildren(ghostLayer(0));
+    const slipRegion = parts['slip'];
+    if (slipRegion !== undefined) slipRegion.hidden = d === null;
+    if (d === null) slipRegion?.replaceChildren(ghostLayer(0));
     else {
       const model = slipModel(d);
       slip.render(model);

@@ -587,3 +587,57 @@ describe('Slip: aria-live and focus (4.13)', () => {
     expect(all(h.root, '[data-role="heading"]').length).toBe(1);
   });
 });
+
+describe('Slip: field labels (regression: all three labels once read From)', () => {
+  it('labels the rows From, Phone and Language in English, each once', () => {
+    const h = setup();
+    h.slip.render(modelOf());
+    const labels = all(h.root, 'dl dt').map((dt) => text(dt));
+    expect(labels).toEqual(['From', 'Phone', 'Language']);
+    for (const label of ['From', 'Phone', 'Language']) {
+      expect(labels.filter((l) => l === label).length).toBe(1);
+    }
+  });
+});
+
+describe('Slip: Close button and Escape', () => {
+  function setupWithClose() {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const onClose = vi.fn<() => void>();
+    const slip = createSlipView({
+      root,
+      lang: 'en',
+      clipboard: null,
+      onMarkRead: vi.fn<() => void>(),
+      onBlock: vi.fn<() => void>(),
+      onHaunt: vi.fn<(action: 'start' | 'stop') => void>(),
+      onClose,
+    });
+    slip.render(modelOf());
+    return { root, onClose };
+  }
+
+  it('calls onClose when the Close button is clicked', () => {
+    const h = setupWithClose();
+    const close = q(h.root, 'button[data-action="close"]');
+    expect(close).not.toBeNull();
+    close?.click();
+    expect(h.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls onClose when Escape is pressed inside the slip', () => {
+    const h = setupWithClose();
+    const heading = q(h.root, '[data-role="heading"]');
+    heading?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect(h.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not call onClose for other keys', () => {
+    const h = setupWithClose();
+    q(h.root, '[data-role="heading"]')?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+    expect(h.onClose).not.toHaveBeenCalled();
+  });
+});

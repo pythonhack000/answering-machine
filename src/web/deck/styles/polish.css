@@ -136,3 +136,43 @@
   .desk > .slip,
   .desk > .machine:last-of-type { grid-column: 1; grid-row: auto; position: static; }
 }
+
+/* ---------- Playback: the status sits on the machine, not loose at the top of the page ---------- */
+.desk > .note[data-role="playing"],
+.desk > .note[data-role="playback-text"],
+.desk > .note[data-role="voice-note"],
+.desk > .note[data-role="error-line"] {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: stretch;
+  max-width: 460px;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font: 12px/1.45 "Instrument Sans", system-ui, sans-serif;
+  color: #f1ebdf;
+  background: rgb(0 0 0 / 0.35);
+}
+.desk > .note[data-role="playing"]::before { content: "\25B6\FE0E  "; color: #e0412f; }
+.desk > .note[data-role="playback-text"] { font-family: "Special Elite", "Courier New", monospace; font-size: 13px; }
+.desk > .note:empty { display: none; }
+
+/* ---------- Slip: the close control, and the stamp never covers the buttons ---------- */
+.slip { position: relative; }
+.slip [data-role="close"], .slip .slip__close {
+  position: absolute; top: 10px; right: 12px; z-index: 3;
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 1px solid rgb(0 0 0 / 0.25); background: rgb(255 255 255 / 0.5);
+  font: 18px/1 "Instrument Sans", system-ui, sans-serif; color: #2a2521; cursor: pointer;
+}
+.slip__actions, .slip .btn { position: relative; z-index: 2; }
+.slip .stamp, .slip [class*="stamp"] { pointer-events: none; z-index: 1; }
+
+/* ---------- Keys: steady proportions ---------- */
+.keys:not(:has([data-action="name_rule"])) { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px; }
+.keys:not(:has([data-action="name_rule"])) .key { min-height: 46px; font-size: 12px; }
+
+/* Close sits top right (after the .btn rule above), the stamp lands under the buttons. */
+.slip button.slip__close { position: absolute; top: 12px; right: 14px; left: auto; }
+.slip:has(.stamp) { padding-bottom: 96px; }
+.slip .stamp { position: absolute; top: auto; left: auto; right: 18px; bottom: 22px; margin: 0; }
