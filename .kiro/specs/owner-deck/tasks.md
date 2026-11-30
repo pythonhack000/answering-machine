@@ -163,7 +163,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - _Requirements: 15.5, 15.8_
 
 - [ ] 4. Api_Client
-  - [ ] 4.1 D33 (test) Write `test/web/deck/api/validate.test.ts`
+  - [x] 4.1 D33 (test) Write `test/web/deck/api/validate.test.ts`
     - Valid and invalid JSON for each response type, including missing fields and wrong types
     - _Requirements: 15.4_
 
