@@ -124,7 +124,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Add examples for name length 1 to 60, greeting length 200, and `not_now` without a snooze choice
     - **Validates: Requirements 8.4, 8.6, 8.7, 8.15**
 
-  - [ ] 3.14 D24 (impl) Write `src/web/deck/view/rule-form.ts`
+  - [x] 3.14 D24 (impl) Write `src/web/deck/view/rule-form.ts`
     - `buildCallerRequestBody`, `validateRuleForm`, `RuleFormValues`, `FieldError`
     - _Requirements: 8.3, 8.4, 8.6, 8.7, 8.15_
 

@@ -12,8 +12,9 @@ import { runRetention } from './retention';
 import { ROUTES } from './routes/index';
 import { createRouter } from './router';
 
-export const SWEEP_CRON = '*/5 * * * *';
-export const RETENTION_CRON = '0 3 * * *';
+// Not exported: the Workers runtime treats every named export of the main module as an entrypoint.
+const SWEEP_CRON = '*/5 * * * *';
+const RETENTION_CRON = '0 3 * * *';
 
 const route = createRouter(ROUTES);
 
