@@ -1,7 +1,7 @@
-// Neural voice for machine lines. English uses Workers AI Aura. Russian and Tajik
-// use ElevenLabs (tts-eleven.ts) when a key is set. Any failure here returns
-// null so the caller falls back to the browser voice and
-// the call never goes silent. The text is caller-independent machine copy, but
+// Neural voice for machine lines. Every language tries ElevenLabs (tts-eleven.ts)
+// first. English then falls back to Workers AI Aura (luna), then the browser
+// voice. Russian and Tajik fall back to the browser voice. Any failure here
+// returns null so the caller uses the browser voice and the call never goes silent. The text is caller-independent machine copy, but
 // it is still never logged (privacy.md section 3).
 
 import { utcDay } from './budget';
@@ -72,7 +72,8 @@ export interface TtsDeps {
   readonly cache?: Cache;
   // The site's own origin. The cache key lives under it, so the Worker names no other host.
   readonly cacheOrigin: string;
-  // Both needed for ru and tg. Without them those lines return null.
+  // Both needed for ElevenLabs. Without them ru and tg lines return null and
+  // English goes straight to Aura.
   readonly elevenKey?: string;
   readonly elevenFetch?: typeof fetch;
 }
@@ -125,7 +126,7 @@ async function elevenCacheKey(text: string, origin: string): Promise<Request> {
   return new Request(new URL(`/__tts-cache/${hash}`, origin).toString());
 }
 
-// Russian and Tajik (read with the Russian voice). Only the machine's own line
+// All languages (Tajik is read with the Russian voice). Only the machine's own line
 // is sent. The Workers AI Neuron budget is not touched: ElevenLabs has its own
 // quota, and every failure (quota, 401, 429, timeout) becomes null so the
 // browser voice takes over.
@@ -169,14 +170,22 @@ export async function synthesize(
   text: string,
   lang: TtsLang = 'en',
 ): Promise<Response | null> {
-  if (lang !== 'en') {
-    try {
-      return await synthesizeEleven(deps, text);
-    } catch {
-      deps.log('tts_error');
-      return null;
-    }
+  // ElevenLabs first for every language. It returns null on no key, a digit,
+  // quota or any error, and then English falls through to Aura (our own
+  // Cloudflare account). Russian and Tajik fall through to the browser voice.
+  let eleven: Response | null = null;
+  try {
+    eleven = await synthesizeEleven(deps, text);
+  } catch {
+    deps.log('tts_error');
   }
+  if (eleven !== null) return eleven;
+  if (lang !== 'en') return null;
+  return synthesizeAura(deps, text);
+}
+
+// English fallback. Cache lookup, then the daily Neuron gate, then Aura.
+async function synthesizeAura(deps: TtsDeps, text: string): Promise<Response | null> {
   try {
     const cache = deps.cache ?? (caches as unknown as { readonly default: Cache }).default;
     const key = await cacheKey(text, deps.cacheOrigin);

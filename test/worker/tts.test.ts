@@ -434,18 +434,67 @@ describe('POST /api/call/tts', () => {
     });
   });
 
-  it('English still uses the AI binding and never calls ElevenLabs', async () => {
-    const ai = mockAi();
-    const eleven = fakeEleven();
-    const h = harness(ai.binding, { elevenKey: ELEVEN_TEST_KEY, elevenFetch: eleven.fetch });
-    const text = uniqueLine('english-eleven');
-    const token = await startWithLine(h, text);
+  describe('English through ElevenLabs first', () => {
+    it('uses ElevenLabs when a key is set and never calls the AI binding', async () => {
+      const ai = mockAi();
+      const eleven = fakeEleven();
+      const h = harness(ai.binding, { elevenKey: ELEVEN_TEST_KEY, elevenFetch: eleven.fetch });
+      const text = uniqueLine('english-eleven');
+      const token = await startWithLine(h, text);
 
-    const res = await handleCallTts(ttsRequest({ text, lang: 'en', token }), h.deps);
-    expect(res.status).toBe(200);
-    expect(res.headers.get('Content-Type')).toBe('audio/mpeg');
-    expect(ai.calls).toHaveLength(1);
-    expect(eleven.calls).toHaveLength(0);
+      const res = await handleCallTts(ttsRequest({ text, lang: 'en', token }), h.deps);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Content-Type')).toBe('audio/mpeg');
+      expect(await bytesOf(res)).toEqual(Array.from(AUDIO));
+      expect(eleven.calls).toHaveLength(1);
+      expect(eleven.calls[0]?.headers.get('xi-api-key')).toBe(ELEVEN_TEST_KEY);
+      expect(eleven.calls[0]?.body).toContain(text);
+      expect(ai.calls).toHaveLength(0);
+    });
+
+    it('falls back to the AI binding when ElevenLabs answers 429', async () => {
+      const ai = mockAi();
+      const eleven = fakeEleven(429);
+      const h = harness(ai.binding, { elevenKey: ELEVEN_TEST_KEY, elevenFetch: eleven.fetch });
+      const text = uniqueLine('english-429');
+      const token = await startWithLine(h, text);
+
+      const res = await handleCallTts(ttsRequest({ text, lang: 'en', token }), h.deps);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Content-Type')).toBe('audio/mpeg');
+      expect(await bytesOf(res)).toEqual(Array.from(AUDIO));
+      expect(eleven.calls).toHaveLength(1);
+      expect(ai.calls).toHaveLength(1);
+      expect(JSON.stringify(ai.calls[0]?.input)).toContain(text);
+    });
+
+    it('skips ElevenLabs for a line with a digit and uses the AI binding', async () => {
+      const ai = mockAi();
+      const eleven = fakeEleven();
+      const h = harness(ai.binding, { elevenKey: ELEVEN_TEST_KEY, elevenFetch: eleven.fetch });
+      // The digit is in the text on purpose. Letters keep the line unique in the shared cache.
+      const text = `${uniqueLine('english-digit')} I heard: 5 5 5.`;
+      const token = await startWithLine(h, text);
+
+      const res = await handleCallTts(ttsRequest({ text, lang: 'en', token }), h.deps);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Content-Type')).toBe('audio/mpeg');
+      expect(eleven.calls).toHaveLength(0);
+      expect(ai.calls).toHaveLength(1);
+    });
+
+    it('uses the AI binding when no ElevenLabs key is set', async () => {
+      const ai = mockAi();
+      const eleven = fakeEleven();
+      const h = harness(ai.binding, { elevenFetch: eleven.fetch });
+      const text = uniqueLine('english-nokey');
+      const token = await startWithLine(h, text);
+
+      const res = await handleCallTts(ttsRequest({ text, lang: 'en', token }), h.deps);
+      expect(res.status).toBe(200);
+      expect(eleven.calls).toHaveLength(0);
+      expect(ai.calls).toHaveLength(1);
+    });
   });
 
   it('returns 503 ai_unavailable when the AI throws', async () => {

@@ -1,10 +1,15 @@
 // Pre-renders every fixed machine line as an MP3 under public/voice/<hash>.mp3, so the
 // lines cost no quota and play instantly. Run: npx vite-node tools/prerender-voice.ts
 //
-// Env: CF_ACCOUNT and CF_TOKEN (English, Workers AI Aura), ELEVEN_KEY_FILE (path to a
-// file holding the ElevenLabs key, for ru and tg). Neither key nor token is printed.
-// Lines with a digit or a '{' placeholder are never pre-rendered (the browser voice
-// speaks them). Re-running skips files that already exist.
+// Env: ELEVEN_KEY_FILE (path to a file holding the ElevenLabs key; used for en, ru and
+// tg), CF_ACCOUNT and CF_TOKEN (Workers AI Aura luna, the English fallback when
+// ElevenLabs returns nothing). Neither key nor token is printed.
+// English order: ElevenLabs, then Aura luna, then the browser voice at run time.
+// Russian and Tajik: ElevenLabs, then the browser voice.
+// Lines with a digit or a '{' placeholder are never pre-rendered, so none is ever sent
+// to ElevenLabs (the browser voice, or Aura at run time for English, speaks them).
+// Re-running skips files that already exist. --force-family=en (or ru) re-renders that
+// family even when files exist; a failed re-render keeps the old file.
 
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -53,12 +58,22 @@ const TEMPLATE_KEYS_RECORD: Record<TemplateKey, true> = {
 };
 const TEMPLATE_KEYS = Object.keys(TEMPLATE_KEYS_RECORD) as TemplateKey[];
 
+// The digit rule: a line with a digit is dropped here, so it never reaches ElevenLabs.
 const HAS_DIGIT = /\p{Nd}/u;
 
 interface Line {
   readonly family: VoiceFamily;
   readonly text: string;
   readonly hash: string;
+}
+
+function parseForce(): VoiceFamily | null {
+  const arg = process.argv.slice(2).find((a) => a.startsWith('--force-family'));
+  if (arg === undefined) return null;
+  const value = arg.split('=')[1];
+  if (value === 'en' || value === 'ru') return value;
+  console.error('--force-family must be en or ru.');
+  process.exit(1);
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -98,8 +113,9 @@ async function buildLines(): Promise<Line[]> {
   return lines;
 }
 
-// Returns MP3 bytes, 'rate' on HTTP 429, or null on any other failure.
-async function renderEnglish(
+// Workers AI Aura luna, the English fallback. Returns MP3 bytes, 'rate' on HTTP 429, or
+// null on any other failure.
+async function renderAura(
   account: string,
   token: string,
   text: string,
@@ -126,6 +142,7 @@ async function renderEnglish(
   return bytes.length > 0 ? bytes : null;
 }
 
+// Same voice (Sarah) and model (eleven_flash_v2_5) for en, ru and tg.
 async function renderEleven(key: string, text: string): Promise<Buffer | 'rate' | null> {
   const url = `${ELEVEN_ORIGIN}/v1/text-to-speech/${ELEVEN_VOICE_ID}?output_format=${ELEVEN_FORMAT}`;
   const res = await fetch(url, {
@@ -142,50 +159,92 @@ async function renderEleven(key: string, text: string): Promise<Buffer | 'rate' 
   return bytes.length > 0 ? bytes : null;
 }
 
+// One call, one retry after a pause on HTTP 429. Any throw or failure gives null.
+async function withRetry(
+  call: () => Promise<Buffer | 'rate' | null>,
+  count: () => void,
+): Promise<Buffer | null> {
+  let result: Buffer | 'rate' | null;
+  try {
+    count();
+    result = await call();
+    if (result === 'rate') {
+      await sleep(RETRY_MS);
+      count();
+      result = await call();
+    }
+  } catch {
+    result = null;
+  }
+  return result === 'rate' ? null : result;
+}
+
 async function main(): Promise<void> {
+  const force = parseForce();
   const lines = await buildLines();
   await mkdir(OUT_DIR, { recursive: true });
 
-  const pending = lines.filter((l) => !existsSync(`${OUT_DIR}/${l.hash}.mp3`));
+  const pending = lines.filter(
+    (l) => l.family === force || !existsSync(`${OUT_DIR}/${l.hash}.mp3`),
+  );
   const needEn = pending.some((l) => l.family === 'en');
   const needRu = pending.some((l) => l.family === 'ru');
-  const account = needEn ? envOrExit('CF_ACCOUNT') : '';
-  const token = needEn ? envOrExit('CF_TOKEN') : '';
-  const elevenKey = needRu
-    ? (await readFile(envOrExit('ELEVEN_KEY_FILE'), 'utf8')).trim()
-    : '';
-  if (needRu && elevenKey === '') {
-    console.error('The ELEVEN_KEY_FILE file is empty.');
+
+  // The ElevenLabs key is required for ru and tg. For en it is optional, because Aura
+  // luna can stand in.
+  const keyFile = (process.env['ELEVEN_KEY_FILE'] ?? '').trim();
+  if (needRu && keyFile === '') envOrExit('ELEVEN_KEY_FILE');
+  let elevenKey = '';
+  if (keyFile !== '' && (needEn || needRu)) {
+    elevenKey = (await readFile(keyFile, 'utf8')).trim();
+    if (elevenKey === '') {
+      console.error('The ELEVEN_KEY_FILE file is empty.');
+      process.exit(1);
+    }
+  }
+  const account = (process.env['CF_ACCOUNT'] ?? '').trim();
+  const token = (process.env['CF_TOKEN'] ?? '').trim();
+  const auraReady = account !== '' && token !== '';
+  if (needEn && elevenKey === '' && !auraReady) {
+    console.error('English needs ELEVEN_KEY_FILE, or CF_ACCOUNT and CF_TOKEN.');
     process.exit(1);
   }
 
   const rendered: Record<VoiceFamily, number> = { en: 0, ru: 0 };
   const chars: Record<VoiceFamily, number> = { en: 0, ru: 0 };
+  let auraRendered = 0;
+  let auraChars = 0;
   const failed: string[] = [];
 
   for (const line of pending) {
-    const call = (): Promise<Buffer | 'rate' | null> =>
-      line.family === 'en'
-        ? renderEnglish(account, token, line.text)
-        : renderEleven(elevenKey, line.text);
-    let result: Buffer | 'rate' | null;
-    try {
-      chars[line.family] += Array.from(line.text).length;
-      result = await call();
-      if (result === 'rate') {
-        await sleep(RETRY_MS);
-        chars[line.family] += Array.from(line.text).length;
-        result = await call();
-      }
-    } catch {
-      result = null;
+    const length = Array.from(line.text).length;
+    let audio: Buffer | null = null;
+    let viaAura = false;
+    if (elevenKey !== '') {
+      audio = await withRetry(
+        () => renderEleven(elevenKey, line.text),
+        () => {
+          chars[line.family] += length;
+        },
+      );
     }
-    if (result === null || result === 'rate') {
+    // Only English falls back to Aura. ru and tg fall through to the browser voice.
+    if (audio === null && line.family === 'en' && auraReady) {
+      audio = await withRetry(
+        () => renderAura(account, token, line.text),
+        () => {
+          auraChars += length;
+        },
+      );
+      viaAura = audio !== null;
+    }
+    if (audio === null) {
       failed.push(line.hash);
       console.error(`Failed: ${line.family} ${line.hash}`);
     } else {
-      await writeFile(`${OUT_DIR}/${line.hash}.mp3`, result);
-      rendered[line.family] += 1;
+      await writeFile(`${OUT_DIR}/${line.hash}.mp3`, audio);
+      if (viaAura) auraRendered += 1;
+      else rendered[line.family] += 1;
     }
     await sleep(PAUSE_MS);
   }
@@ -202,9 +261,18 @@ async function main(): Promise<void> {
 
   const total = (f: VoiceFamily): number => lines.filter((l) => l.family === f).length;
   console.log(`Lines: en ${total('en')}, ru ${total('ru')} (ru family covers ru and tg).`);
-  console.log(`Rendered now: en ${rendered.en}, ru ${rendered.ru}.`);
-  console.log(`Already on disk: ${lines.length - pending.length}. Failed: ${failed.length}.`);
-  console.log(`Characters sent: en ${chars.en}, ru ${chars.ru}, total ${chars.en + chars.ru}.`);
+  console.log(
+    `Rendered now with ElevenLabs: en ${rendered.en}, ru ${rendered.ru}. ` +
+      `With Aura luna (en fallback): ${auraRendered}.`,
+  );
+  console.log(
+    `Already on disk: ${lines.length - pending.length}. Failed: ${failed.length}.` +
+      (force === null ? '' : ` Forced family: ${force}.`),
+  );
+  console.log(
+    `Characters sent: ElevenLabs en ${chars.en}, ru ${chars.ru}, ` +
+      `total ${chars.en + chars.ru}; Aura ${auraChars}.`,
+  );
   console.log(`Manifest: ${sorted.length} hashes in ${MANIFEST}.`);
   if (failed.length > 0) process.exitCode = 1;
 }
