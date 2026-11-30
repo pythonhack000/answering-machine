@@ -230,7 +230,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Use a jsdom container and arbitrary strings that include `<`, `>`, `&`, `"` and `'`
     - **Validates: Requirements 16.8, 4.9**
 
-  - [ ] 8.2 D46 (impl) Write `src/web/deck/dom/render-text.ts`
+  - [x] 8.2 D46 (impl) Write `src/web/deck/dom/render-text.ts`
     - `setText(el, value)` with `textContent` only
     - _Requirements: 4.9, 16.3_
 
