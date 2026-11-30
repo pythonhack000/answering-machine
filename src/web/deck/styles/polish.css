@@ -331,3 +331,6 @@
   background-size: 12px 8px;
   cursor: pointer;
 }
+
+/* The Haunted word sits before the caller's name with its own space. */
+.track [data-marker="haunted"] { margin-right: 0.45em; font-style: italic; opacity: 0.8; }

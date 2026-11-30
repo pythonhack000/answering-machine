@@ -9,7 +9,7 @@
 //
 // The clock is `deps.now()`. This module never reads `Date.now()`.
 
-import { FIELD_BOUNDS, bound, buildBrief, parseClassifierOutput } from '../../core';
+import { DEFAULT_LIMITS, FIELD_BOUNDS, bound, buildBrief, parseClassifierOutput } from '../../core';
 import type {
   CallFacts,
   CallState,
@@ -125,6 +125,19 @@ export async function finishCall(
     }
   }
 
+  // Every end path (completed, hangup, sweep timeout) goes through here. The core can end
+  // a haunted call with `hauntMs: null` (a hangup), which left the deck showing 0:00. Fill
+  // it from the stored timestamps, clamped to [0, cap] like the core's own total.
+  const endedAt = finish === null ? null : deps.now();
+  const startedAt = hauntStartedAt(call, d);
+  let hauntMs: number | null = null;
+  if (finish !== null && endedAt !== null) {
+    hauntMs = finish.hauntMs ?? call.row.haunt_ms;
+    if (hauntMs === null && d.state.data.hauntEntered && startedAt !== null) {
+      hauntMs = Math.min(DEFAULT_LIMITS.hauntCapMs, Math.max(0, endedAt - startedAt));
+    }
+  }
+
   const save: CallSave = {
     stateJson: JSON.stringify(storedState(d)),
     dialogueJson: JSON.stringify(d.lines),
@@ -134,8 +147,8 @@ export async function finishCall(
     phoneStatus: phone.phoneStatus,
     phoneHash: phone.phoneHash,
     haunted: d.state.data.hauntEntered,
-    hauntStartedAt: hauntStartedAt(call, d),
-    hauntMs: finish === null ? null : finish.hauntMs,
+    hauntStartedAt: startedAt,
+    hauntMs,
     modelCalls: d.modelCalls,
     hauntModelCalls: d.hauntModelCalls,
     audioBytes: opts.audioBytes ?? 0,
@@ -143,7 +156,7 @@ export async function finishCall(
     pendingCmd: null,
     status,
     tokenHash: finish === null ? call.tokenHash : null,
-    endedAt: finish === null ? null : deps.now(),
+    endedAt,
     // The Worker's real cause wins over the core's reason (US-16.7).
     endReason: finish === null ? null : (d.endOverride ?? finish.reason),
     urgent: finish === null ? call.row.urgent !== 0 : finish.urgent,

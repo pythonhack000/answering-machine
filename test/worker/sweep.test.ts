@@ -380,6 +380,40 @@ describe('sweep: abandoned Haunt calls (US-18.4, US-16.3)', () => {
     expect(row.haunt_ms).toBe(HAUNT_CAP_MS);
     expect(briefOf(row).hauntMs).toBe(HAUNT_CAP_MS);
   });
+
+  it('stores haunt_ms equal to ended_at minus haunt_started_at when a haunted call ends by hangup', async () => {
+    // The caller hangs up on a live request, so the clock of the request is the end of the call.
+    const h = harness(NOW);
+    h.ai.script.whenAsked('classifier', VALID_REAL);
+    const startedAtMs = NOW - 100_000;
+    const id = 'call-sweep-haunt-0003';
+    await seedLive(id, {
+      state: stateAt(
+        'haunt',
+        { questionsAsked: 2, callerTurns: 3 },
+        { phase: 'listening', startedAtMs },
+      ),
+      lastActivityAt: NOW - 10_000,
+    });
+    await db
+      .prepare('UPDATE calls SET haunted = 1, haunt_started_at = ? WHERE id = ?')
+      .bind(startedAtMs, id)
+      .run();
+
+    const result = await withCall(h.deps, `${TOKEN}-${id}`, 1, async (call) => {
+      const d = await drive(h.deps, call, defaultCtx({ nowMs: NOW }), [ev.hangup()]);
+      return finishCall(h.deps, call, d);
+    });
+    expect(result.ok).toBe(true);
+
+    const row = await loadRow(id);
+    expect(row.end_reason).toBe('hangup');
+    expect(row.haunted).toBe(1);
+    expect(row.haunt_started_at).toBe(startedAtMs);
+    expect(row.ended_at).not.toBeNull();
+    expect(row.haunt_ms).toBe((row.ended_at ?? 0) - (row.haunt_started_at ?? 0));
+    expect(row.haunt_ms).toBe(100_000);
+  });
 });
 
 // ---------------------------------------------------------------------------
