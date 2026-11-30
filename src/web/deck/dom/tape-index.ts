@@ -63,15 +63,23 @@ function span(role: string, value: string, className = ''): HTMLSpanElement {
 function marker(name: string, value: string): HTMLSpanElement {
   const el = document.createElement('span');
   el.dataset['marker'] = name;
-  el.className = `track__marker track__${name}`;
   if (name === 'unread') {
-    // The diamond is decoration. The visible word beside it carries the meaning.
-    const shape = document.createElement('span');
-    shape.className = 'track__unread';
-    shape.setAttribute('aria-hidden', 'true');
-    el.append(shape);
-    el.append(document.createTextNode(value));
+    // One element: `.track__unread` draws the diamond (and rotates it), so the word must not
+    // be a visible child. It sits in a `.sr-only` span, which is 1px and clipped, so the
+    // rotation cannot move it out of the row. Screen readers still hear "Unread".
+    el.className = 'track__unread';
+    const word = document.createElement('span');
+    word.className = 'sr-only';
+    setText(word, value);
+    el.append(word);
+  } else if (name === 'live') {
+    // The LIVE Dymo label already shows and announces the word, so a second visible or
+    // spoken "Live" would read "LIVE Live". The element stays for the row's data hooks.
+    el.className = 'track__marker track__live sr-only';
+    el.setAttribute('aria-hidden', 'true');
+    setText(el, value);
   } else {
+    el.className = `track__marker track__${name}`;
     setText(el, value);
   }
   return el;
