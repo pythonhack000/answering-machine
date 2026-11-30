@@ -18,6 +18,16 @@ Russian (`ru`) and Tajik (`tg`):
 - **Read-back**: `src/core/phone/readback.ts`. The Russian "плюс" and the Russian digit words that Tajik calls also use, because a Russian voice reads them. The Tajik `readback` sentence used in `test/core/readback.test.ts` is a placeholder for the i18n text.
 - **Test copies**: `test/core/readback.test.ts`, `test/core/readback.property.test.ts`, `test/core/confirm.test.ts` and `test/core/normalise.test.ts` repeat some of these words. Update them together with the source lists.
 
+Call page, Russian and Tajik (`.kiro/specs/call-page`, US-23.6):
+
+- **Russian table**: `src/shared/i18n/ru.ts`. Every entry carries a `TODO(native review)` comment (the marker is in the comment, never in the value). This covers the `voice.md` template lines, the page copy for `default` and `page100`, the notices (`notice_machine`, `notice`, `notice_number`), `tajik_note`, `no_voice`, `cant_record`, `mic_blocked`, the buttons, the hints, errors and end-screen texts, and the `status_*` lines. Check "вы" is used throughout.
+- **Tajik table**: `src/shared/i18n/tg.ts`. Same keys, same marker on every entry. Check the polite "шумо", short common words that a Russian voice reads clearly, and that no Latin letters or digits appear inside a sentence (only `{digits}`). The Tajik notice and `tajik_note` are legal-style text, so read them with extra care.
+- **Tajik stall lines**: `stall_0` to `stall_11` in `src/shared/i18n/tg.ts`. These are the only Tajik text used in Haunt, because free Tajik generation is off there. Check that each line is natural, gentle, has no digit, name or instruction, and is at most 20 words. The Russian stall lines in `ru.ts` need the same review.
+- **Privacy page**: `privacy.html`. The Russian section (`#ru`) and the Tajik section (`#tg`) are each marked with a `TODO(native review)` HTML comment. Check them against `privacy.md` fact by fact, including the retention sentence. A change to any fact must be made in en, ru and tg together.
+- **Minute units**: `src/call/model/view-model.ts`. `MINUTE_UNIT` ("мин", "дақ") is used for the "try again in N minutes" text on the rate-limit screen. Move it into the i18n table when a key exists.
+- **Leftover table**: `src/shared/i18n.ts` is the earlier single-file table from the Worker spec and still has three `TODO(native review)` markers. It is replaced by `src/shared/i18n/`. Remove it once nothing imports it, and drop this item.
+- **Tajik clip and fonts**: the Tajik letters Ӣ ӣ Ӯ ӯ Қ қ Ғ ғ Ҳ ҳ Ҷ ҷ must render in the self-hosted fonts and be read by the Russian voice on a real device (`docs/call-page-checklist.md`).
+
 ## First-run install
 
 You need a free Cloudflare account and `wrangler` logged in. Nothing here costs money.
@@ -69,6 +79,23 @@ Worker spot checks, done the same way (break one rule, run the tests, confirm a 
 4. In the call-save statement in `src/worker/db/calls.ts`, remove the `version = ?` compare from the `WHERE` clause. The concurrency property tests (`test/worker/concurrency.property.test.ts`) must fail.
 5. Skip the budget gate before Whisper, so a call turn or a Check a message upload transcribes when the daily Neuron budget is spent. The budget tests (`test/worker/budget.property.test.ts` and the call-turn and Check a message tests) must fail.
 6. Remove `scrubDigitRuns` where transcripts are written (`src/worker/call/dialogue.ts`). The privacy test (`test/worker/privacy.test.ts`) must fail, because a spoken card number would be stored.
+
+### Call page tests
+
+The call page (`src/call/`, `src/shared/pages.ts`, `src/shared/i18n/`) is tested in `test/call/` with the same `npm test` and `FC_RUNS` settings. No test uses a browser or the real Workers AI. Browser APIs sit behind ports, and the tests use the fakes in `test/call/helpers/`.
+
+- **Pure leaf modules**: `keypad`, `hold`, `mime`, `voices`, `line`, `clip`, `wire`, `net-plan`, `support`, each with example tests and, for most, a property test (`*.property.test.ts`).
+- **Page model**: `reduce`, `start`, `controls`, `server`, `hangup`, `pump`, `end`, `derive`, `timers`, `view-model` and `initial`. `model.property.test.ts` checks the request, `seq`, microphone-release and no-dead-end properties over arbitrary input sequences.
+- **Loopback**: `loopback.property.test.ts` drives the page model against the real core `step` through `test/call/helpers/loopback.ts`, so the page is checked against the real event rules and not against hand-written fixtures. `reachability.test.ts` runs 500 guided runs with a fixed seed and fails if the page stops visiting every phase, a Haunt tick and every end screen.
+- **Shell**: `controller.test.ts` and `controller.property.test.ts` (fake ports and a fake clock), `tape-sound`, `capture`, `api`, `speech-port`, `clip-port`, `device-id`, `animator` and `announce`.
+- **Strings**: `i18n.test.ts` and `render-say.test.ts` check that every key exists in en, ru and tg with matching placeholders, that no value contains `TODO`, that Tajik values have no Latin letters, and that every stall line passes `filterHauntOutput`.
+- **Static checks**: `grep.test.ts` (no `innerHTML`, `console.`, `eval(`, storage outside `io/device-id.ts`, or off-API `fetch(`), `css.test.ts` (every animation inside `prefers-reduced-motion: no-preference`, same-origin fonts), `index-html.test.ts`, `privacy.test.ts`, `substitute-retention.test.ts` and `check-dist-html.test.ts`.
+
+After `vite build`, `scripts/check-dist.ts` scans `dist/index.html` and `dist/privacy.html` for inline script or style, `style=` and `on*=` attributes and third-party URLs, and checks that the retention number in the built privacy page equals `RETENTION_DAYS`.
+
+### Manual device checklist
+
+Browser behaviour that Node cannot show is checked by hand before release, using [docs/call-page-checklist.md](docs/call-page-checklist.md). Run it on Chrome on Android, Chrome on desktop, Safari on macOS and Safari on a real iPhone. It covers the notices without scrolling at 360 × 640 and 320 × 568, the microphone prompt only after the tap, the silent speech unlock on iOS, output volume while the microphone stream is open, the Tajik clip and Tajik letters, the hold gesture, the microphone indicator going off on every end path, and backgrounding or locking the phone mid-call.
 
 ## Licence
 
