@@ -2,8 +2,9 @@
 // binding. It maps every failure to one of three AiError values and never
 // retries: retry policy lives in the callers, where the Neuron count is visible.
 //
-// Neuron prices below are recalled, not verified (O-11). The numbers come from
-// neurons.ts constants; re-check them after scripts/smoke-ai.ts runs.
+// Neuron prices below are recalled, not verified (O-11). Check them against the
+// Cloudflare dashboard. The numbers come from neurons.ts constants; re-check
+// them after scripts/smoke-ai.ts runs.
 
 import type { Result } from '../core/index';
 import { isQuotaError } from './ai-errors';
@@ -34,7 +35,10 @@ export interface AiAdapter {
 }
 
 const WHISPER_MODEL = '@cf/openai/whisper-large-v3-turbo';
-const LLAMA_MODEL = '@cf/meta/llama-3.1-8b-instruct';
+// Replaces @cf/meta/llama-3.1-8b-instruct, which fails with error 5028
+// (deprecated 2026-05-30). Live check 2026-11-30: 1.5 s, classified a fake
+// bank call as SCAM, best Russian of the models tried.
+const LLAMA_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 
 // Timeouts (design 9). The underlying call may still finish after a timeout and
 // cost Neurons, so callers count the estimate either way (US-07.4).
@@ -140,11 +144,14 @@ export function createWorkersAi(binding: Ai): AiAdapter {
       messages: readonly ChatMessage[],
       options: ChatOptions,
     ): Promise<Result<string, AiError>> {
-      // Neurons: Llama 3.1 8B about 25 608 per million input tokens and 75 147
-      // per million output tokens. Typical call: screening turn about 24
-      // (700 in, 80 out), Haunt turn about 13 (350 in, 50 out), classifier
-      // about 53 (1 500 in, 200 out). Counted by the caller from the character
-      // sizes, see neurons.ts llamaNeurons. Recalled 2026-11-30 (O-11).
+      // Neurons: Llama 3.3 70B fp8-fast about 26 668 per million input tokens
+      // and 204 805 per million output tokens (USD 0.293 and 2.253 per million
+      // at USD 0.011 per 1 000 Neurons). These rates must be checked against
+      // the Cloudflare dashboard (O-11). Typical call: screening turn about 35
+      // (700 in, 80 out), Haunt turn about 20 (350 in, 50 out), classifier
+      // about 81 (1 500 in, 200 out). Counted by the caller from the character
+      // sizes, see neurons.ts llamaNeurons. Output tokens cost about 8 times
+      // input tokens, so keep maxTokens tight. Recalled 2026-11-30.
       const result = await run(
         runner,
         LLAMA_MODEL,

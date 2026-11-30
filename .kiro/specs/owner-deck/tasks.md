@@ -70,7 +70,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - `pickCallerName(ownerName, briefCallerName, unknownText)`
     - _Requirements: 2.3, 4.4_
 
-  - [ ] 3.3 D13 (test) Write `test/web/deck/view/track-filter.property.test.ts`
+  - [x] 3.3 D13 (test) Write `test/web/deck/view/track-filter.property.test.ts`
     - **Property 2: Track query is always API-acceptable**
     - **Property 3: Filtering by kind is exact, order-preserving and complete**
     - Add one example test per `FilterKey`
