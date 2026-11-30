@@ -1,0 +1,260 @@
+/* The machine of the call page: plastic body, cassette header, tape label,
+   reels, LED, the line on the screen, the read-back number, the meter, the
+   status line and the end screens. Same look as docs/design/call.html.
+   Static rules only. Every animation and transition lives in motion.css, so
+   with reduced motion the states below are the whole picture (US-20.2). */
+
+.phone {
+  padding: 1.375rem 1.25rem 1.625rem;
+  border-radius: 1.75rem;
+  background: linear-gradient(
+    180deg,
+    var(--plastic-hi),
+    var(--plastic) 25%,
+    var(--plastic) 85%,
+    var(--plastic-lo)
+  );
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.55),
+    0 30px 60px -20px rgb(0 0 0 / 0.8);
+}
+
+/* ---------- Cassette header (decorative, aria-hidden in the page) ---------- */
+
+.machine {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.875rem;
+  align-items: center;
+}
+
+.cassette {
+  position: relative;
+  aspect-ratio: 2.6 / 1;
+  border-radius: 0.625rem;
+  background: linear-gradient(180deg, #3b3833, #24221f);
+  box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.7);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  justify-items: center;
+  padding-bottom: 10%;
+  overflow: hidden;
+}
+
+/* The tape label comes from the page config and is written with textContent.
+   One line, cut with an ellipsis, so a long label cannot widen the page. */
+.cassette__label {
+  position: absolute;
+  inset: 9% 7% auto;
+  padding: 0.3125rem 0.5rem;
+  border-radius: 0.1875rem;
+  background: #ece6d6;
+  font-family: "Special Elite", "Courier New", ui-monospace, monospace;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: #3a352c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.reel {
+  width: 30%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #e9e4d8 0 18%, transparent 19%),
+    repeating-conic-gradient(#e9e4d8 0 8deg, transparent 8deg 60deg),
+    radial-gradient(circle, #5a4630 0 62%, #3a2d20 63% 100%);
+}
+
+/* LED states. The attribute sits on .phone, as in call.html.
+     off   unlit
+     blink lit, with a glow (motion.css makes it flash)
+     dim   solid dark red, the static form of blink for reduced motion
+     rec   solid bright red with a wide glow: the microphone is hot (D7) */
+.led {
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--led-off);
+}
+
+[data-led="off"] .led {
+  background: var(--led-off);
+  box-shadow: none;
+}
+
+[data-led="blink"] .led {
+  background: var(--led);
+  box-shadow: 0 0 10px var(--led);
+}
+
+[data-led="dim"] .led {
+  background: var(--led-dim);
+  box-shadow: none;
+}
+
+[data-led="rec"] .led {
+  background: var(--led);
+  box-shadow:
+    0 0 10px var(--led),
+    0 0 40px rgb(255 59 47 / 0.7);
+}
+
+/* ---------- What the machine says ---------- */
+
+.screen {
+  min-height: 15.625rem;
+  display: grid;
+  align-content: start;
+  gap: 0.875rem;
+}
+
+/* The machine's line. Tajik lines use the same size and never go below it:
+   for Tajik the text is the main channel (US-08.7, voice.md). */
+.say {
+  margin: 0;
+  font-family: "Special Elite", "Courier New", ui-monospace, monospace;
+  font-weight: 400;
+  font-size: clamp(24px, 6.4vw, 30px);
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.say[lang="tg"] {
+  font-size: clamp(24px, 6.4vw, 30px);
+  min-height: 1.25em;
+}
+
+.sub {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+.notice {
+  margin: 0;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.625rem;
+  background: rgb(255 255 255 / 0.35);
+  font-size: 0.9375rem;
+}
+
+/* The Tajik statement (US-03.5). Small type during a call, normal on intro. */
+.tajik-note {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.no-voice {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+/* ---------- Read-back (US-14) ---------- */
+
+/* One line, never wrapped. Sized to fit a 15-digit number at 320 px
+   (US-14.2); the device checklist measures it. */
+.number {
+  margin: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  font-family: "Michroma", "Arial", sans-serif;
+  font-size: clamp(20px, 6.4vw, 30px);
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+.digit-read {
+  margin: 0;
+  font-family: "Special Elite", "Courier New", ui-monospace, monospace;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* Shown under the typed value on the keypad (number_invalid). */
+.invalid {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #7a1410;
+}
+
+/* ---------- Level meter ---------- */
+
+/* Decorative. Idle bars are low and faint. While the caller talks they are
+   solid and dark red, so the state reads without movement. */
+.meter {
+  display: flex;
+  gap: 0.25rem;
+  height: 1.75rem;
+  align-items: end;
+  justify-content: center;
+}
+
+.meter span {
+  width: 0.5rem;
+  height: 20%;
+  border-radius: 0.125rem;
+  background: var(--ink);
+  opacity: 0.25;
+}
+
+.is-talking .meter span {
+  height: 60%;
+  opacity: 1;
+  background: #7a1410;
+}
+
+/* ---------- Status line (US-19.4) ---------- */
+
+/* Names the state in words, so the meaning does not rest on reels or colour. */
+.status {
+  margin: 0;
+  min-height: 1.5em;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* ---------- End screens (US-16, US-17, design 5.6) ---------- */
+
+.end {
+  display: grid;
+  align-content: start;
+  gap: 0.875rem;
+}
+
+/* The kept line stays large and still. */
+.end .say {
+  font-size: clamp(24px, 6.4vw, 30px);
+}
+
+.end__number {
+  margin: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  font-family: "Michroma", "Arial", sans-serif;
+  font-size: clamp(20px, 6.4vw, 30px);
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+.footer {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.footer a {
+  font-size: 0.9375rem;
+  color: var(--ink);
+}
