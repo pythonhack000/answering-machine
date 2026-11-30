@@ -80,7 +80,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - `buildTracksQuery`, `filterByKind`, `FilterKey`, `TracksQuery`
     - _Requirements: 2.4, 2.5, 2.6, 2.13_
 
-  - [ ] 3.5 D15 (test) Write `test/web/deck/view/unread-count.property.test.ts`
+  - [x] 3.5 D15 (test) Write `test/web/deck/view/unread-count.property.test.ts`
     - **Property 4: Unread count is capped and exact**
     - Add examples for `formatCounterDigits` such as 0, 7, 999 and 1200
     - **Validates: Requirements 3.1, 3.10**

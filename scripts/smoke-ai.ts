@@ -50,7 +50,20 @@ import {
 } from '../src/worker/prompts';
 
 const WHISPER_MODEL = '@cf/openai/whisper-large-v3-turbo';
-const LLAMA_MODEL = '@cf/meta/llama-3.1-8b-instruct';
+// Live check on 2026-11-30: @cf/meta/llama-3.1-8b-instruct now fails with
+// '5028: @cf/meta/infire-llama-3.1-8b-instruct was deprecated on 2026-05-30'. The owner picked
+// the 70B fp8-fast model. Same check: llama-3.1-8b-instruct-fast (0.4 s) called a fake bank
+// call SALES, llama-3.2-3b-instruct (0.3 s) said SCAM, and this model (1.5 s) said SCAM with
+// the best Russian.
+//
+// Price, recalled on 2026-11-30, NOT read from the platform: about 26,668 Neurons per million
+// input tokens and 204,805 Neurons per million output tokens (USD 0.293 and 2.253 per million
+// tokens, at USD 0.011 per 1,000 Neurons). These numbers must be checked against the Cloudflare
+// dashboard / pricing page before anyone relies on them. The output rate is about 7.7 times the
+// input rate, so a 10,000 Neuron/day Free allowance goes much faster than with the 8B model.
+// The Neuron estimate printed below comes from llamaNeurons() in src/worker/neurons.ts, which
+// must carry these rates too, or the estimate is for the old model.
+const LLAMA_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 
 // Upload size reference: 60 s of Opus at 128 kbit/s, the figure behind MAX_UPLOAD_BYTES.
 const BYTES_PER_SECOND_REF = 16_000;
