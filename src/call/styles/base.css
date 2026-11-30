@@ -1,0 +1,124 @@
+/* Base layer of the call page: reset, page frame, focus ring, helpers.
+   Static rules only. Motion lives in motion.css (US-20.4). */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  margin: 0;
+  padding: 0;
+  /* Follow the browser's font-size setting, so text scales (US-21.6). */
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* No horizontal scroll at any width from 320 px (US-19.6). */
+  overflow-x: hidden;
+}
+
+body {
+  margin: 0;
+  /* Older browsers keep a height from 100vh. Newer ones use 100dvh, so the
+     iOS address bar does not hide the Call button (US-01.10). */
+  min-height: 100vh;
+  min-height: 100dvh;
+  min-width: 0;
+  overflow-x: hidden;
+  background: var(--felt);
+  color: var(--ink);
+  font-family: "Instrument Sans", system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  display: grid;
+  place-items: center;
+  /* Notched phones: never draw under the cut-outs (US-19.6). */
+  padding:
+    max(1.5rem, env(safe-area-inset-top))
+    max(1rem, env(safe-area-inset-right))
+    max(1.5rem, env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  color: inherit;
+}
+
+/* The `hidden` attribute must win over any display rule below. Screens are
+   static templates toggled with it (design 11.3). */
+[hidden] {
+  display: none !important;
+}
+
+.stage {
+  width: min(100%, 26.25rem);
+  min-width: 0;
+}
+
+/* The plastic body of the machine. At most 420 px wide (US-19.1). */
+.phone {
+  width: 100%;
+  max-width: 26.25rem;
+  min-width: 0;
+  display: grid;
+  gap: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+/* Grid children may shrink below their content, so a long number or word
+   cannot push the page wider than the viewport. */
+.phone > * {
+  min-width: 0;
+}
+
+/* Keyboard and switch users always see where they are (US-21.1). */
+:focus-visible {
+  outline: 3px solid #1b6bff;
+  outline-offset: 3px;
+}
+
+/* #screen takes focus from script on a stage change (tabindex="-1"). It is
+   not a control, so it gets no ring. */
+#screen:focus {
+  outline: none;
+}
+
+/* Text for screen readers only: the live regions of announce.ts (US-08.6). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
