@@ -91,8 +91,6 @@ interface AppState {
 }
 
 const DEFAULT_WAIT_SEC = 60;
-const HISS_SCAM_MS = 4_000;
-const HISS_MS = 1_800;
 const TICK_MS = 1_000;
 const GONE: Reply<never> = { ok: false, error: { code: 'network', retryAfterSec: null } };
 
@@ -164,7 +162,6 @@ export function createDeckShell(deps: DeckShellDeps): DeckShell {
   let gate: PinGate | null = null;
   let poller: LivePoller | null = null;
   let ticker: ReturnType<typeof setInterval> | null = null;
-  let hissTimer: ReturnType<typeof setTimeout> | null = null;
 
   // Parts of the layout, created by `buildLayout`.
   let tape: TapeIndex | null = null;
@@ -250,24 +247,12 @@ export function createDeckShell(deps: DeckShellDeps): DeckShell {
   // ---- playback and sound -----------------------------------------------------------------
 
   function stopPlayback(): void {
-    if (hissTimer !== null) clearTimeout(hissTimer);
-    hissTimer = null;
     // Skip, Close, Sound off, erase and logout all end up here, so one call stops the script.
     sound.stopScript();
     speech?.cancel();
-    sound.stopHiss();
     s.playing = false;
     s.playLines = null;
     s.voiceNote = '';
-  }
-
-  function hissFor(ms: number, possessed: boolean, done: () => void): void {
-    if (s.soundOn) sound.startHiss(possessed);
-    hissTimer = setTimeout(() => {
-      hissTimer = null;
-      sound.stopHiss();
-      done();
-    }, ms);
   }
 
   function play(): void {
@@ -305,8 +290,7 @@ export function createDeckShell(deps: DeckShellDeps): DeckShell {
       s.playLines = labelled();
     } else {
       s.playing = true;
-      // The hiss runs for the whole script and stops when the last line ends.
-      sound.startHiss(scam);
+      // No continuous hiss: it hid the voice. The reels turn while `playing` is set.
       sound.playScript(
         lines.map((l) => ({
           text: l.text,
@@ -316,7 +300,6 @@ export function createDeckShell(deps: DeckShellDeps): DeckShell {
         {
           possessed: scam,
           onDone: () => {
-            sound.stopHiss();
             s.playing = false;
             render();
           },
@@ -353,8 +336,6 @@ export function createDeckShell(deps: DeckShellDeps): DeckShell {
     s.detail = r.value;
     s.source = 'owner';
     s.liveAt = now();
-    const scam = r.value.brief?.kind === 'SCAM';
-    hissFor(scam ? HISS_SCAM_MS : HISS_MS, scam, () => undefined);
     render();
     if (s.tracks.some((x) => x.id === id && !x.read)) await markRead(id, true);
   }

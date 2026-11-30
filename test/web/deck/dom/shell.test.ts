@@ -619,16 +619,14 @@ describe('Play without speechSynthesis (12.7)', () => {
     expect(opts?.possessed).toBe(false);
   });
 
-  it('stops the hiss and shows the key released when the script ends', async () => {
+  it('shows the key released when the script ends', async () => {
     const f = await boot();
     await tap(trackButton(f.root, 'trk-2'));
     await tap(key(f.root, 'play'));
     expect(key(f.root, 'play').getAttribute('aria-pressed')).toBe('true');
-    f.sound.stopHiss.mockClear();
 
     finishScript(f.sound);
 
-    expect(f.sound.stopHiss).toHaveBeenCalled();
     expect(key(f.root, 'play').getAttribute('aria-pressed')).toBe('false');
   });
 });
@@ -663,18 +661,16 @@ describe('Skip (12.9)', () => {
     expect(selectedId(f.root)).toBe('trk-1');
   });
 
-  it('cancels speech and the hiss when the owner skips', async () => {
+  it('cancels speech and the script when the owner skips', async () => {
     const cancel = vi.fn();
     const f = await boot({ speech: { cancel, getVoices: () => [{ lang: 'en-US' }] } });
     await tap(trackButton(f.root, 'trk-3'));
     await tap(key(f.root, 'play'));
     cancel.mockClear();
-    f.sound.stopHiss.mockClear();
 
     await tap(key(f.root, 'skip'));
 
     expect(cancel).toHaveBeenCalled();
     expect(f.sound.stopScript).toHaveBeenCalled();
-    expect(f.sound.stopHiss).toHaveBeenCalled();
   });
 });

@@ -199,7 +199,6 @@ export function createController(ports: Ports, boot: BootParams): Controller {
     holdTimer = clearTimer(holdTimer);
     beepTimer = clearTimer(beepTimer);
     ports.speech.cancel();
-    ports.sound.stopHiss();
   }
 
   function beep(): void {
@@ -258,12 +257,11 @@ export function createController(ports: Ports, boot: BootParams): Controller {
     ctx.clipStartTimer = null;
   }
 
-  // The line is over: stop the hiss, then wait LINE_PAUSE_MS before the model moves on.
+  // The line is over: wait LINE_PAUSE_MS before the model moves on.
   function finish(ctx: LineCtx): void {
     if (ctx.cancelled || ctx.done) return;
     ctx.done = true;
     clearLineTimers(ctx);
-    ports.sound.stopHiss();
     arm(
       ctx,
       () => {
@@ -280,7 +278,7 @@ export function createController(ports: Ports, boot: BootParams): Controller {
     if (finishNow) finish(ctx);
   }
 
-  // Typed text, speech and the hiss. Used for every line, and for the Tajik greeting when the
+  // Typed text and speech. Used for every line, and for the Tajik greeting when the
   // clip is missing, cannot play or does not start.
   function startText(ctx: LineCtx): void {
     const line = ctx.line;
@@ -299,8 +297,6 @@ export function createController(ports: Ports, boot: BootParams): Controller {
       }
       arm(ctx, () => feedLine(ctx, 'spoken'), timings.estimateMs);
     }
-
-    ports.sound.startHiss(line.style === 'possessed');
 
     // Reduced motion shows the whole line at once (US-08.8), so there is nothing to animate.
     if (model.reducedMotion) feedLine(ctx, 'typed');
