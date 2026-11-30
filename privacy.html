@@ -46,7 +46,7 @@
             <li>What you say is kept as text, and only the owner can read it.</li>
             <li>If you give a callback number and confirm it, the owner keeps that number.</li>
             <li>Your voice, your words and your number are not sent to third parties. The text stays in the owner's own account.</li>
-            <li>The machine's own spoken lines (never your voice, your words or any number) are sent to ElevenLabs to make the Russian and Tajik voice. English lines are voiced by Cloudflare Workers AI.</li>
+            <li>The machine's own spoken lines (never your voice, your words or any number) are sent to ElevenLabs to make the machine's voice. If that fails, English lines are voiced by Cloudflare Workers AI, otherwise by your browser.</li>
             <li>There are no cookies and no analytics on this page.</li>
             <li>The text is deleted automatically after {{RETENTION_DAYS}} days.</li>
           </ul>
@@ -67,7 +67,7 @@
             <li>То, что вы говорите, хранится как текст. Текст видит только владелец линии.</li>
             <li>Если вы назвали номер для обратного звонка и подтвердили его, владелец сохраняет этот номер.</li>
             <li>Ваш голос, ваши слова и ваш номер не передаются третьим лицам. Текст остаётся в аккаунте самого владельца.</li>
-            <li>Собственные реплики автоответчика (никогда не ваш голос, не ваши слова и не какой-либо номер) отправляются в ElevenLabs, чтобы получить русский и таджикский голос. Английские реплики озвучивает Cloudflare Workers AI.</li>
+            <li>Собственные реплики автоответчика (никогда не ваш голос, не ваши слова и не какой-либо номер) отправляются в ElevenLabs, чтобы получить голос автоответчика. Если это не удалось, английские реплики озвучивает Cloudflare Workers AI, а в остальных случаях ваш браузер.</li>
             <li>На этой странице нет куки и нет аналитики.</li>
             <li>Текст удаляется автоматически через {{RETENTION_DAYS}} дн.</li>
           </ul>
@@ -89,7 +89,7 @@
             <li>Суханони шумо ҳамчун матн нигоҳ дошта мешаванд. Матнро танҳо соҳиби хат мебинад.</li>
             <li>Агар шумо рақами занги бозгаштро гӯед ва тасдиқ кунед, соҳиби хат ин рақамро нигоҳ медорад.</li>
             <li>Овози шумо, суханони шумо ва рақами шумо ба шахси сеюм фиристода намешавад. Матн дар ҳисоби худи соҳиби хат мемонад.</li>
-            <li>Ҷумлаҳои худи посухгӯ (на овози шумо, на суханони шумо ва на ягон рақам) барои овози русӣ ва тоҷикӣ ба «Илевен Лабс» фиристода мешаванд. Ҷумлаҳои англисиро «Клаудфлер Воркерс Эй Ай» бо овоз мекунад.</li>
+            <li>Ҷумлаҳои худи посухгӯ (на овози шумо, на суханони шумо ва на ягон рақам) барои сохтани овози посухгӯ ба «Илевен Лабс» фиристода мешаванд. Агар ин муваффақ нашавад, ҷумлаҳои англисиро «Клаудфлер Воркерс Эй Ай» бо овоз мекунад, дар ҳолатҳои дигар браузери шумо.</li>
             <li>Дар ин саҳифа куки нест ва таҳлил нест.</li>
             <li>Матн пас аз {{RETENTION_DAYS}} рӯз худкор нест карда мешавад.</li>
           </ul>
