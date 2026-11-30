@@ -1,0 +1,427 @@
+/* The machine: housing, cassette, reels, LED, counter, keys, tape index and Dymo labels.
+   Markup and class names follow docs/design/deck.html.
+
+   This file holds the calm base look only. Rules keyed on body[data-state]
+   (chewed tape, torn label, slow reels, red LED) are in states.css, and the
+   reduced-motion equivalents are in motion.css. Colours and sizes come from
+   tokens.css. No inline style is used, so the CSP needs no 'unsafe-inline'. */
+
+/* ---------- Housing ---------- */
+
+.machine {
+  border-radius: var(--radius-lg) var(--radius-lg) 28px 28px;
+  padding: 22px;
+  background: linear-gradient(
+    180deg,
+    var(--plastic-hi),
+    var(--plastic) 30%,
+    var(--plastic) 80%,
+    var(--plastic-lo)
+  );
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.55),
+    inset 0 -3px 0 rgb(0 0 0 / 0.18),
+    0 30px 60px -20px rgb(0 0 0 / 0.75);
+  transition: box-shadow var(--t-danger) ease;
+}
+
+.machine__top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: stretch;
+}
+
+.window {
+  position: relative;
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  padding: 18px;
+  box-shadow: inset 0 3px 10px rgb(0 0 0 / 0.7);
+}
+
+/* ---------- Cassette and reels ---------- */
+
+.cassette {
+  position: relative;
+  aspect-ratio: 2.4 / 1;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #3b3833, #24221f);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  justify-items: center;
+  overflow: hidden;
+}
+
+.cassette__label {
+  position: absolute;
+  inset: 8% 6% auto;
+  height: 26%;
+  border-radius: 3px;
+  background: #ece6d6;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-label);
+  font-size: 13px;
+  line-height: 1;
+  color: #3a352c;
+  transition: transform 600ms ease, background 600ms ease;
+}
+
+.reel {
+  width: 34%;
+  aspect-ratio: 1;
+  margin-top: 18%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #e9e4d8 0 18%, transparent 19%),
+    repeating-conic-gradient(#e9e4d8 0 8deg, transparent 8deg 60deg),
+    radial-gradient(circle, #5a4630 0 62%, #3a2d20 63% 100%);
+  animation: reel-spin 2.4s linear infinite;
+  transition: filter var(--t-danger) ease;
+}
+
+.reel + .reel {
+  animation-duration: 1.9s;
+}
+
+@keyframes reel-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Chewed tape. Hidden until a SCAM track is selected (states.css). */
+.chew {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -8px;
+  height: 46%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 500ms ease;
+}
+
+/* ---------- Counter and LED ---------- */
+
+.counter {
+  display: grid;
+  align-content: space-between;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: 6px 4px;
+}
+
+.counter__digits {
+  display: flex;
+  gap: 3px;
+}
+
+.counter__digits span {
+  width: 26px;
+  height: 38px;
+  border-radius: 3px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, #111 0 48%, #1c1c1c 52%);
+  color: #f1ede2;
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.counter__name {
+  font-family: var(--font-display);
+  font-size: 10px;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  text-align: center;
+}
+
+.led {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--led);
+  box-shadow:
+    0 0 8px var(--led),
+    0 0 calc(18px + var(--danger) * 140px) rgb(255 59 47 / calc(0.5 + var(--danger) * 0.4));
+  animation: led-blink 1.4s steps(1) infinite;
+  transition: box-shadow var(--t-danger) ease;
+}
+
+@keyframes led-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* ---------- Keys ---------- */
+
+.keys {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.key {
+  min-height: 52px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #4a4741, #2f2d29);
+  color: #ebe6da;
+  font-family: var(--font-display);
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 4px 0 #191816,
+    0 6px 10px rgb(0 0 0 / 0.35);
+  transition: transform 80ms ease, box-shadow 80ms ease, filter 120ms ease;
+}
+
+.key:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.key:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 1px 0 #191816;
+}
+
+.key:disabled,
+.key[aria-disabled="true"] {
+  filter: grayscale(1) brightness(0.8);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 2px 0 #191816;
+}
+
+/* Filter keys sit in a row above the list and use the same key look. */
+.filters {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.filters .key {
+  flex: 1 1 auto;
+}
+
+/* A pressed filter is shown by shape and a light edge, not by colour alone. */
+.key[aria-pressed="true"] {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 2px 6px rgb(0 0 0 / 0.6),
+    0 1px 0 #191816,
+    0 0 0 2px var(--panel-text);
+}
+
+/* The default focus ring is yellow. On beige plastic it needs a dark edge too. */
+.key:focus-visible,
+.track:focus-visible {
+  outline: var(--focus-width) solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 calc(var(--focus-width) + 2px) var(--focus);
+}
+
+/* ---------- Tape index and Dymo labels ---------- */
+
+.tracks {
+  margin: 20px 0 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--plastic-lo);
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.25);
+  display: grid;
+  gap: 10px;
+}
+
+.track {
+  position: relative;
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: var(--space-2) 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: left;
+  color: var(--ink);
+  font: inherit;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.track:hover {
+  background: rgb(255 255 255 / 0.18);
+  transform: translateY(-2px);
+}
+
+.track[aria-pressed="true"] {
+  background: rgb(255 255 255 / 0.32);
+}
+
+.track__who {
+  font-weight: 600;
+}
+
+/* Ink, not muted: muted is only 3.6:1 on --plastic-lo. */
+.track__line {
+  display: block;
+  font-weight: 400;
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+
+.track__time {
+  font-family: var(--font-display);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--ink);
+}
+
+/* A name the model heard, not one the owner gave. Shown in text, with a dotted edge. */
+.track__heard {
+  font-weight: 400;
+  font-style: italic;
+  border-bottom: 1px dotted currentcolor;
+}
+
+/* Unread: a filled square plus the text from the shell (a .sr-only or visible word).
+   The shape and the text carry the meaning, not the colour. */
+.track__unread {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: var(--space-2);
+  background: var(--ink);
+  transform: rotate(45deg);
+  vertical-align: middle;
+}
+
+.track[data-read="true"] .track__who {
+  font-weight: 400;
+}
+
+.tracks__empty,
+.tracks__more {
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+
+.tracks__more {
+  justify-self: stretch;
+}
+
+/* Dymo labels: embossed strips, always with a text word (Requirement 17.8). */
+.dymo {
+  display: inline-block;
+  padding: 5px 10px 4px;
+  border-radius: 2px;
+  color: var(--dymo-text-light);
+  font-family: var(--font-display);
+  font-size: 13px;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.5), 0 -1px 0 rgb(255 255 255 / 0.35);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+/* REAL: clean, black. */
+.dymo--real {
+  background: var(--dymo-real);
+}
+
+/* SALES: dull, grey, dark text. */
+.dymo--sales {
+  background: var(--dymo-sales);
+  color: var(--dymo-text-dark);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.25);
+}
+
+/* SCAM: red and torn on the right edge. */
+.dymo--scam {
+  background: var(--dymo-scam);
+  clip-path: polygon(0 0, 100% 0, 94% 35%, 100% 60%, 92% 100%, 0 100%);
+  padding-right: 18px;
+}
+
+/* UNCLASSIFIED ("Unsorted"): pale strip with a dashed edge, so it differs from the
+   other three by shape and fill, and never reads as a verdict. */
+.dymo--unsorted {
+  background: var(--plastic-hi);
+  color: var(--dymo-text-dark);
+  text-shadow: none;
+  outline: 2px dashed var(--dymo-text-dark);
+  outline-offset: -4px;
+}
+
+/* A live or classifying track has no Kind yet (Requirements 2.8, 2.9). */
+.dymo--live,
+.dymo--sorting {
+  background: var(--panel);
+  color: var(--panel-text);
+  text-shadow: none;
+}
+
+.dymo--live::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--space-2);
+  border-radius: 50%;
+  background: var(--led);
+  vertical-align: baseline;
+}
+
+/* ---------- Narrow screens ---------- */
+
+@media (max-width: 520px) {
+  .machine {
+    padding: 14px;
+  }
+
+  .machine__top {
+    gap: var(--space-3);
+  }
+
+  .window {
+    padding: var(--space-3);
+  }
+
+  .counter__digits span {
+    width: 22px;
+    height: 32px;
+    font-size: 18px;
+  }
+
+  .keys {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .keys .key:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .track {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .track__time {
+    display: none;
+  }
+}

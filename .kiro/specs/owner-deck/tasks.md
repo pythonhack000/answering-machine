@@ -207,7 +207,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Keys at least 48 by 48 px, focus ring at least 3 px, no horizontal scroll at 320 px
     - _Requirements: 6.12, 17.1, 17.2, 17.5_
 
-  - [ ] 7.3 D41 (impl) Write `src/web/deck/styles/machine.css`
+  - [x] 7.3 D41 (impl) Write `src/web/deck/styles/machine.css`
     - Cassette, reels, LED, counter, keys and Dymo labels for REAL, SALES, SCAM and UNCLASSIFIED
     - _Requirements: 2.2, 3.1, 17.8_
 
