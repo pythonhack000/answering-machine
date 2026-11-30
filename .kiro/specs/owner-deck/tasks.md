@@ -277,7 +277,7 @@ The design has no property for look, fonts or sounds. Requirement 18.9 covers th
     - Settings panel, including "Erase all tapes" with typed confirmation
     - _Requirements: 3.8, 14.2, 14.3, 14.4, 14.5, 14.6, 14.7, 14.8_
 
-  - [ ] 8.14 D58 (test) Write `test/web/deck/dom/check-message-dom.test.ts`
+  - [x] 8.14 D58 (test) Write `test/web/deck/dom/check-message-dom.test.ts`
     - Check that the Check key is disabled when empty, over the limit or pending, the text is kept on 429, 503 and 400, the text is cleared on success, and the pasted text is rendered as text
     - _Requirements: 11.1, 11.2, 11.3, 11.6, 11.7, 11.8, 11.9, 11.11_
 
